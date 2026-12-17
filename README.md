@@ -1,3 +1,16 @@
+## Créditos y Licencia
+
+**Kom** es un fork personalizado y rediseñado a partir del proyecto open source **[Android Stream Desk](https://github.com/aniadev/android-stream-desk)** creado originalmente por **[@aniadev](https://github.com/aniadev)**.
+
+### Cambios principales en esta versión
+- Rediseño completo de la interfaz (UI/UX) con estética oscura estilo Studio.
+- Traducción íntegra al español (interfaz, ajustes y presets iniciales).
+- Ajustes de flujo de compilación para Windows y Android mediante GitHub Actions.
+
+Este proyecto mantiene la licencia original **Apache-2.0**. Consulta el archivo [LICENSE](./LICENSE) para más detalles.
+
+---
+
 # Android Stream Desk 📱🕹
 
 🇬🇧 English | [🇻🇳 Tiếng Việt](README.vi.md)
