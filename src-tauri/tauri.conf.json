@@ -1,5 +1,5 @@
 {
-  "productName": "Android Stream Desk",
+  "productName": "KOM",
   "version": "1.6.1",
   "identifier": "com.ania.android.stream.desk",
   "bundle": {
@@ -22,7 +22,7 @@
     },
     "windows": [
       {
-        "title": "Android Stream Desk Companion",
+        "title": "KOM Companion",
         "width": 1024,
         "height": 768,
         "resizable": true,

@@ -5,16 +5,16 @@ import { Icon } from '@iconify/vue';
 const { t } = useI18n({
   useScope: 'local',
   messages: {
+    es: {
+      toast: {
+        viewRecoveryPanel: 'Ver panel de recuperación',
+        close: 'Cerrar',
+      },
+    },
     en: {
       toast: {
         viewRecoveryPanel: 'View recovery panel',
         close: 'Close',
-      },
-    },
-    vi: {
-      toast: {
-        viewRecoveryPanel: 'Xem panel khôi phục',
-        close: 'Đóng',
       },
     },
   },

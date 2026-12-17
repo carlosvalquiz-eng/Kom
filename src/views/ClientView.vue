@@ -60,7 +60,7 @@ const { t } = useI18n({
         },
         scan: {
           permissionDenied: 'No se otorgó permiso de cámara para escanear el QR.',
-          invalidFormat: 'El código QR no es válido para Android Stream Desk.',
+          invalidFormat: 'El código QR no es válido para KOM.',
           connectingToEndpoint: 'QR escaneado. Conectando a {endpoint}...',
           cancelled: 'Escaneo cancelado.',
           failed: 'Error al escanear QR: {error}',

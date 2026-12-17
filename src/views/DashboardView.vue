@@ -25,6 +25,7 @@ import ButtonInspector from '../components/dashboard/ButtonInspector.vue';
 import ModalSettings from '../components/dashboard/ModalSettings.vue';
 import ErrorToast from '../components/dashboard/ErrorToast.vue';
 import QrZoomModal from '../components/dashboard/QrZoomModal.vue';
+import type { KomMascotState } from '../components/KomMascot.vue';
 
 interface ServerConfig {
   wsPort: number;
@@ -278,6 +279,27 @@ const zoomModalCopyHint = ref('');
 const dismissToast = () => {
   layoutStore.lastToast = null;
 };
+
+const mascotPulse = ref<KomMascotState | null>(null);
+let mascotPulseTimer: number | null = null;
+const triggerMascotPulse = (state: KomMascotState, ms = 1800) => {
+  mascotPulse.value = state;
+  if (mascotPulseTimer !== null) clearTimeout(mascotPulseTimer);
+  mascotPulseTimer = window.setTimeout(() => {
+    mascotPulse.value = null;
+    mascotPulseTimer = null;
+  }, ms);
+};
+
+const mascotState = computed<KomMascotState>(() => {
+  if (mascotPulse.value) return mascotPulse.value;
+  if (layoutStore.lastToast?.kind === 'error' && Date.now() - layoutStore.lastToast.at < 4000) {
+    return 'error';
+  }
+  if (wsBindError.value) return 'error';
+  if (activeConnectionsCount.value > 0) return 'happy';
+  return 'idle';
+});
 
 // --- Connection & Server State ---
 const activeConnectionsCount = ref(0);
@@ -1184,11 +1206,18 @@ onUnmounted(() => {
       :ws-bind-error="wsBindError"
       :web-bind-error="webBindError"
       :saved-server-config="savedServerConfig"
+      :mascot-state="mascotState"
       @copy-address="copyAddress"
       @copy-web-client-url="copyWebClientUrl"
-      @sync-layout="syncLayout"
+      @sync-layout="
+        () => {
+          triggerMascotPulse('thinking', 1200);
+          syncLayout();
+        }
+      "
       @open-settings="settingsOpen = true"
       @open-guide="openGuide"
+      @poke-mascot="triggerMascotPulse('happy', 1500)"
     />
 
     <!-- Accessibility recovery panel (macOS) -->
@@ -1238,6 +1267,7 @@ onUnmounted(() => {
         :is-mac="isMac"
         @open-app-picker="appPickerOpen = true"
         @open-guide-center="openGuide"
+        @test-button="triggerMascotPulse('thinking', 1000)"
       />
     </div>
 

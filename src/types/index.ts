@@ -13,7 +13,8 @@ export interface ButtonConfig {
   emoji?: string; // Backward compatibility with old config
   backgroundColor: string;
   actionType: ActionType;
-  buttonKind?: 'action' | 'monitor';
+  buttonKind?: 'action' | 'monitor' | 'mascot';
+  buttonStyle?: 'elgato' | 'solid';
   monitorConfig?: MonitorConfig;
   // For 'shortcut': e.g. "Ctrl+Shift+Tab" or a standalone key like "Play"
   shortcutValue?: string;

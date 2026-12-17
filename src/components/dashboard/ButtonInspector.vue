@@ -3,10 +3,10 @@ import { ref, watch, computed, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLayoutStore } from '../../stores/layout';
 import type { ActionType } from '../../types';
-import { Icon, listIcons } from '@iconify/vue';
+import { Icon } from '@iconify/vue';
 import { normalizeHex } from '../../lib/color';
-import { mdiIcons, lucideIcons, materialIcons, siIcons } from '../../config/icons';
 import Input from '../ui/Input.vue';
+import StudioIcon from '../StudioIcon.vue';
 
 interface LinkUrlValidation {
   ok: boolean;
@@ -23,6 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'openAppPicker'): void;
   (e: 'openGuideCenter', topic: 'browser' | 'shortcut' | 'firewall'): void;
+  (e: 'testButton'): void;
 }>();
 
 const layoutStore = useLayoutStore();
@@ -32,34 +33,32 @@ const { t } = useI18n({
   messages: {
     es: {
       inspector: {
-        title: 'Inspector de botón',
-        emptyHint: 'Selecciona un botón del Deck en el centro para editar su etiqueta, icono, color y acción.',
+        title: 'Inspector de tecla',
+        emptyHint: 'Selecciona una tecla del hardware KOM en el centro para editar su etiqueta, ícono, estilo y acción.',
         test: 'Probar',
         copy: 'Copiar',
         paste: 'Pegar',
         dup: 'Duplicar',
         label: 'Etiqueta',
-        labelPlaceholder: 'Nombre del botón',
-        cellSize: 'Tamaño de celda',
-        size1x1: '1×1 Normal',
-        size2x1: '2×1 Ancho',
-        colorPalette: 'Color / Fondo',
-        hexPlaceholder: '#27272a',
-        upload: 'Subir imagen',
-        sizingOriginal: 'Original',
-        sizingCover: 'Cubrir',
-        sizingContain: 'Ajustar',
-        sizingFill: 'Estirar',
-        iconSearch: 'Buscar icono vectorial...',
-        noIcons: 'Sin resultados',
-        mode: 'Tipo de celda',
+        labelPlaceholder: 'Nombre de la tecla',
+        cellSize: 'Tamaño',
+        keyStyle: 'Estilo de tecla',
+        styleElgato: 'Elgato (Negro + Color)',
+        styleSolid: 'Touch Portal (Sólido)',
+        colorPalette: 'Color',
+        hexPlaceholder: '#3b82f6',
+        tabApps: 'Apps y Estudio',
+        tabSystem: 'Sistema',
+        tabCustom: 'Imagen Propia',
+        upload: 'Subir PNG / JPG',
+        uploadHint: 'Sube un ícono cuadrado PNG o JPG desde tu equipo (se ajusta a 96×96 px).',
         modeAction: 'Acción',
         modeMonitor: 'Monitor PC',
+        modeMascot: 'Mascota KOM',
         metricLabel: 'Métrica en vivo',
         metricCpu: 'Uso de CPU (%)',
         metricRam: 'Uso de RAM (%)',
-        intervalLabel: 'Intervalo (segundos)',
-        actionType: 'Tipo de acción',
+        mascotHint: 'Muestra a KOM reaccionando en vivo al estado del servidor y acciones.',
         tabShortcut: 'Atajo',
         tabMedia: 'Multimedia',
         tabApp: 'App / .bat',
@@ -72,10 +71,8 @@ const { t } = useI18n({
         record: 'Grabar',
         recording: 'Grabando...',
         holding: 'Pulsa las teclas... ({preview})',
-        manualTitle: 'Asignación manual',
         finalKey: 'Tecla (ej. Q, F4, Space)',
         apply: 'Aplicar',
-        presets: 'Atajos rápidos',
       },
       media: {
         label: 'Control multimedia',
@@ -90,13 +87,12 @@ const { t } = useI18n({
         label: 'Ruta de aplicación o script (.exe / .bat)',
         placeholder: 'Ej. C:\\Tools\\Organize\\ordenar_descargas.bat',
         browse: 'Explorar apps instaladas',
-        presets: 'Accesos rápidos',
       },
       command: {
-        label: 'Comando de consola (cmd / shell)',
-        placeholder: 'Ej. explorer.exe C:\\Descargas',
-        examples: 'Ver ejemplos de comandos',
-        warning: 'El comando se ejecuta con los permisos de tu usuario.',
+        label: 'Comando de consola',
+        placeholder: 'Ej. explorer.exe',
+        examples: 'Ver ejemplos',
+        warning: 'Se ejecuta con los permisos de tu usuario.',
       },
       link: {
         label: 'Dirección URL',
@@ -109,47 +105,42 @@ const { t } = useI18n({
         invalidUrl: 'URL no válida',
       },
       toast: {
-        duplicated: 'Botón duplicado en el primer espacio vacío.',
+        duplicated: 'Tecla duplicada en el primer espacio vacío.',
         noEmptySlots: 'No quedan espacios vacíos en esta página.',
         pngJpgOnly: 'Selecciona una imagen PNG o JPG.',
         imageCompressedWarning: 'Imagen comprimida (supera 20 KB).',
         shortcutResolved: 'Acceso directo resuelto',
         shortcutReadFailed: 'No se pudo leer el acceso directo',
-        pastedShortcutSuccess: 'Ruta pegada correctamente',
-        nothingToPaste: 'Nada para pegar; usa el selector de apps.',
-        clipboardReadFailed: 'No se pudo leer el portapapeles.',
       },
     },
     en: {
       inspector: {
-        title: 'Button Inspector',
-        emptyHint: 'Select a button on the Deck canvas to edit its label, icon, color, and action.',
+        title: 'Key Inspector',
+        emptyHint: 'Select a key on the KOM hardware canvas to edit its label, icon, style, and action.',
         test: 'Test',
         copy: 'Copy',
         paste: 'Paste',
         dup: 'Duplicate',
         label: 'Label',
-        labelPlaceholder: 'Button label',
-        cellSize: 'Cell Size',
-        size1x1: '1×1 Standard',
-        size2x1: '2×1 Wide',
-        colorPalette: 'Color / Background',
-        hexPlaceholder: '#27272a',
-        upload: 'Upload image',
-        sizingOriginal: 'Original',
-        sizingCover: 'Cover',
-        sizingContain: 'Contain',
-        sizingFill: 'Fill',
-        iconSearch: 'Search vector icons...',
-        noIcons: 'No icons found',
-        mode: 'Cell Mode',
+        labelPlaceholder: 'Key label',
+        cellSize: 'Size',
+        keyStyle: 'Key Style',
+        styleElgato: 'Elgato (Black + Accent)',
+        styleSolid: 'Touch Portal (Solid)',
+        colorPalette: 'Color',
+        hexPlaceholder: '#3b82f6',
+        tabApps: 'Apps & Studio',
+        tabSystem: 'System',
+        tabCustom: 'Custom Image',
+        upload: 'Upload PNG / JPG',
+        uploadHint: 'Upload a square PNG or JPG icon (resized to 96×96 px).',
         modeAction: 'Action',
         modeMonitor: 'PC Monitor',
+        modeMascot: 'KOM Mascot',
         metricLabel: 'Live Metric',
         metricCpu: 'CPU Usage (%)',
         metricRam: 'RAM Usage (%)',
-        intervalLabel: 'Interval (seconds)',
-        actionType: 'Action Type',
+        mascotHint: 'Shows KOM reacting live to server status and actions.',
         tabShortcut: 'Shortcut',
         tabMedia: 'Media',
         tabApp: 'App / .bat',
@@ -162,10 +153,8 @@ const { t } = useI18n({
         record: 'Record',
         recording: 'Recording...',
         holding: 'Press keys... ({preview})',
-        manualTitle: 'Manual assignment',
         finalKey: 'Key (e.g. Q, F4, Space)',
         apply: 'Apply',
-        presets: 'Quick presets',
       },
       media: {
         label: 'Media control',
@@ -180,12 +169,11 @@ const { t } = useI18n({
         label: 'Application or script path (.exe / .bat)',
         placeholder: 'e.g. C:\\Tools\\Organize\\ordenar_descargas.bat',
         browse: 'Browse installed apps',
-        presets: 'Quick apps',
       },
       command: {
         label: 'Shell command',
         placeholder: 'e.g. explorer.exe',
-        examples: 'View command examples',
+        examples: 'View examples',
         warning: 'Runs with your current user privileges.',
       },
       link: {
@@ -199,32 +187,105 @@ const { t } = useI18n({
         invalidUrl: 'Invalid URL',
       },
       toast: {
-        duplicated: 'Duplicated button to the first empty slot.',
+        duplicated: 'Duplicated key to first empty slot.',
         noEmptySlots: 'No empty slots left on this page.',
         pngJpgOnly: 'Please select a PNG or JPG image.',
         imageCompressedWarning: 'Compressed image exceeds 20 KB.',
         shortcutResolved: 'Shortcut resolved',
         shortcutReadFailed: 'Could not read shortcut',
-        pastedShortcutSuccess: 'Path pasted successfully',
-        nothingToPaste: 'Nothing to paste; use App Picker.',
-        clipboardReadFailed: 'Could not read clipboard.',
       },
     },
   },
 });
 
-const STUDIO_SWATCHES = [
-  { name: 'Grafito', value: '#27272a' },
+const STUDIO_APPS = [
+  { id: 'studio:ps', label: 'Photoshop' },
+  { id: 'studio:pr', label: 'Premiere' },
+  { id: 'studio:ae', label: 'After Effects' },
+  { id: 'studio:ai', label: 'Illustrator' },
+  { id: 'studio:lr', label: 'Lightroom' },
+  { id: 'studio:obs', label: 'OBS Studio' },
+  { id: 'studio:spotify', label: 'Spotify' },
+  { id: 'studio:discord', label: 'Discord' },
+  { id: 'studio:youtube', label: 'YouTube' },
+  { id: 'studio:chrome', label: 'Chrome' },
+  { id: 'studio:vscode', label: 'VS Code' },
+  { id: 'studio:terminal', label: 'Terminal' },
+  { id: 'lucide:play', label: 'Play/Pause' },
+  { id: 'lucide:volume-2', label: 'Volumen +' },
+  { id: 'lucide:volume-1', label: 'Volumen -' },
+  { id: 'lucide:volume-x', label: 'Silenciar' },
+  { id: 'lucide:skip-forward', label: 'Siguiente' },
+  { id: 'lucide:skip-back', label: 'Anterior' },
+];
+
+const SYSTEM_ICON_GROUPS = [
+  {
+    name: 'Edición y Ventanas',
+    icons: [
+      'lucide:copy',
+      'lucide:clipboard',
+      'lucide:scissors',
+      'lucide:save',
+      'lucide:undo-2',
+      'lucide:redo-2',
+      'lucide:search',
+      'lucide:camera',
+      'lucide:maximize-2',
+      'lucide:minimize-2',
+      'lucide:layout-grid',
+      'lucide:lock',
+    ],
+  },
+  {
+    name: 'Archivos y Sistema',
+    icons: [
+      'lucide:folder',
+      'lucide:folder-sync',
+      'lucide:file-code',
+      'lucide:terminal',
+      'lucide:cpu',
+      'lucide:hard-drive',
+      'lucide:wifi',
+      'lucide:bluetooth',
+      'lucide:power',
+      'lucide:refresh-cw',
+      'lucide:settings',
+      'lucide:sliders-horizontal',
+    ],
+  },
+  {
+    name: 'Audio, Video y Stream',
+    icons: [
+      'lucide:mic',
+      'lucide:mic-off',
+      'lucide:headphones',
+      'lucide:video',
+      'lucide:video-off',
+      'lucide:radio',
+      'lucide:cast',
+      'lucide:tv',
+      'lucide:clapperboard',
+      'lucide:sparkles',
+      'lucide:zap',
+      'lucide:globe',
+    ],
+  },
+];
+
+const BRAND_SWATCHES = [
   { name: 'Azul', value: '#2563eb' },
   { name: 'Esmeralda', value: '#059669' },
   { name: 'Coral', value: '#e11d48' },
   { name: 'Ámbar', value: '#d97706' },
   { name: 'Púrpura', value: '#7c3aed' },
-  { name: 'Índigo', value: '#4f46e5' },
-  { name: 'Oscuro', value: '#181a20' },
+  { name: 'Cian', value: '#0891b2' },
+  { name: 'Grafito', value: '#27272a' },
+  { name: 'Blanco', value: '#e4e4e7' },
 ];
 
 const activeTab = ref<ActionType>('shortcut');
+const iconTab = ref<'apps' | 'system' | 'custom'>('apps');
 const appPathHint = ref('');
 
 const selectedButton = computed(() => {
@@ -238,7 +299,7 @@ watch(selectedButton, (newVal) => {
 });
 
 const saveButtonSettings = () => {
-  if (selectedButton.value && selectedButton.value.buttonKind !== 'monitor') {
+  if (selectedButton.value && (selectedButton.value.buttonKind ?? 'action') === 'action') {
     selectedButton.value.actionType = activeTab.value;
   }
   layoutStore.updateLayout({ ...layoutStore.layout });
@@ -246,6 +307,7 @@ const saveButtonSettings = () => {
 
 const testSelectedButton = () => {
   if (!selectedButton.value) return;
+  emit('testButton');
   layoutStore.pressButton(selectedButton.value);
 };
 
@@ -299,7 +361,13 @@ const setColSpan = (span: 1 | 2) => {
   saveButtonSettings();
 };
 
-const setButtonKind = (kind: 'action' | 'monitor') => {
+const setButtonStyle = (style: 'elgato' | 'solid') => {
+  if (!selectedButton.value) return;
+  selectedButton.value.buttonStyle = style;
+  saveButtonSettings();
+};
+
+const setButtonKind = (kind: 'action' | 'monitor' | 'mascot') => {
   if (!selectedButton.value) return;
   selectedButton.value.buttonKind = kind;
   if (kind === 'monitor') {
@@ -321,69 +389,6 @@ const duplicateSelected = () => {
     at: Date.now(),
   };
 };
-
-// --- Icon Picker ---
-const searchQuery = ref('');
-const activeIconGroup = ref<'lucide' | 'mdi' | 'material' | 'si'>('lucide');
-const visibleCount = ref(80);
-const iconScrollRef = ref<HTMLElement | null>(null);
-const sentinelRef = ref<HTMLElement | null>(null);
-
-const prefixMap: Record<'mdi' | 'lucide' | 'material' | 'si', string> = {
-  mdi: 'mdi',
-  lucide: 'lucide',
-  material: 'material-symbols',
-  si: 'simple-icons',
-};
-
-const filteredIcons = computed(() => {
-  const group = activeIconGroup.value;
-  const pool =
-    group === 'lucide'
-      ? lucideIcons
-      : group === 'mdi'
-        ? mdiIcons
-        : group === 'material'
-          ? materialIcons
-          : siIcons;
-
-  if (!searchQuery.value || group === 'si') {
-    if (!searchQuery.value) return pool;
-    return pool.filter((ico) => ico.toLowerCase().includes(searchQuery.value.toLowerCase()));
-  }
-
-  const q = searchQuery.value.toLowerCase();
-  const all = listIcons(undefined, prefixMap[group]);
-  if (all.length > 0) {
-    return all.filter((name) => name.toLowerCase().includes(q)).slice(0, 160);
-  }
-  return pool.filter((ico) => ico.toLowerCase().includes(q));
-});
-
-const visibleIcons = computed(() => filteredIcons.value.slice(0, visibleCount.value));
-
-watch(filteredIcons, () => {
-  visibleCount.value = 80;
-});
-
-let iconObserver: IntersectionObserver | null = null;
-watch(
-  sentinelRef,
-  (newSentinel) => {
-    iconObserver?.disconnect();
-    iconObserver = null;
-    if (newSentinel && iconScrollRef.value) {
-      iconObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting) visibleCount.value += 60;
-        },
-        { root: iconScrollRef.value, threshold: 0.1 },
-      );
-      iconObserver.observe(newSentinel);
-    }
-  },
-  { flush: 'post' },
-);
 
 const selectIconForButton = (icoName: string) => {
   if (!selectedButton.value) return;
@@ -559,32 +564,28 @@ const applyManualKey = (keyName: string) => {
 
 onUnmounted(() => {
   stopRecordingListeners();
-  iconObserver?.disconnect();
 });
 
 const shortcutPresets = [
-  { label: 'Copiar (Ctrl+C)', value: 'Ctrl+C' },
-  { label: 'Pegar (Ctrl+V)', value: 'Ctrl+V' },
-  { label: 'Deshacer (Ctrl+Z)', value: 'Ctrl+Z' },
-  { label: 'Guardar (Ctrl+S)', value: 'Ctrl+S' },
-  { label: 'Captura (Win+Shift+S)', value: 'Win+Shift+S' },
-  { label: 'Escritorio (Win+D)', value: 'Win+D' },
-  { label: 'Bloquear (Win+L)', value: 'Win+L' },
-  { label: 'Adm. Tareas', value: 'Ctrl+Shift+Escape' },
+  { label: 'Copiar', value: 'Ctrl+C' },
+  { label: 'Pegar', value: 'Ctrl+V' },
+  { label: 'Deshacer', value: 'Ctrl+Z' },
+  { label: 'Captura', value: 'Win+Shift+S' },
+  { label: 'Escritorio', value: 'Win+D' },
+  { label: 'Bloquear', value: 'Win+L' },
 ];
 
 const appPresets = computed(() =>
   props.isMac
     ? [
-        { name: 'Chrome', path: '/Applications/Google Chrome.app', icon: 'lucide:chrome' },
-        { name: 'Terminal', path: '/System/Applications/Utilities/Terminal.app', icon: 'lucide:terminal' },
-        { name: 'Spotify', path: '/Applications/Spotify.app', icon: 'lucide:music' },
+        { name: 'Chrome', path: '/Applications/Google Chrome.app', icon: 'studio:chrome' },
+        { name: 'Terminal', path: '/System/Applications/Utilities/Terminal.app', icon: 'studio:terminal' },
+        { name: 'Spotify', path: '/Applications/Spotify.app', icon: 'studio:spotify' },
       ]
     : [
         { name: 'Ordenar Descargas', path: 'C:\\Tools\\Organize\\ordenar_descargas.bat', icon: 'lucide:folder-sync' },
-        { name: 'Chrome', path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', icon: 'lucide:chrome' },
-        { name: 'Terminal', path: 'C:\\Windows\\System32\\cmd.exe', icon: 'lucide:terminal' },
-        { name: 'Explorador', path: 'C:\\Windows\\explorer.exe', icon: 'lucide:folder' },
+        { name: 'Chrome', path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', icon: 'studio:chrome' },
+        { name: 'Terminal', path: 'C:\\Windows\\System32\\cmd.exe', icon: 'studio:terminal' },
       ],
 );
 
@@ -646,7 +647,7 @@ const testOpenLink = async () => {
 
 <template>
   <aside
-    class="w-[340px] shrink-0 bg-[#181A20]/85 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex flex-col gap-4 overflow-y-auto cyber-scroll shadow-xl"
+    class="w-[340px] shrink-0 bg-[#181A20]/90 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex flex-col gap-4 overflow-y-auto cyber-scroll shadow-xl"
   >
     <!-- Header -->
     <div class="flex items-center justify-between border-b border-white/10 pb-3">
@@ -705,7 +706,7 @@ const testOpenLink = async () => {
 
     <!-- Inspector Form -->
     <template v-else>
-      <!-- Label + Cell Size -->
+      <!-- Label + Size -->
       <div class="grid grid-cols-3 gap-2.5">
         <div class="col-span-2 flex flex-col gap-1">
           <label class="cyber-input-label">{{ t('inspector.label') }}</label>
@@ -746,110 +747,170 @@ const testOpenLink = async () => {
         </div>
       </div>
 
-      <!-- Color Palette -->
+      <!-- Key Style + Color -->
       <div class="flex flex-col gap-2">
-        <div class="flex items-center justify-between">
-          <label class="cyber-input-label">{{ t('inspector.colorPalette') }}</label>
-          <div class="flex items-center gap-1.5">
-            <input
-              v-model="hexDraft"
-              type="text"
-              maxlength="7"
-              :placeholder="t('inspector.hexPlaceholder')"
-              class="w-20 px-2 py-0.5 rounded-lg bg-[#0B0C0F] border text-[11px] font-mono text-zinc-200 focus:outline-none"
-              :class="hexDraftValid ? 'border-white/10' : 'border-rose-500/60'"
-              @input="onHexDraftInput"
-              @focus="onHexDraftFocus"
-              @blur="onHexDraftBlur"
-              @keydown.enter="($event.target as HTMLInputElement).blur()"
-            />
-          </div>
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
+          <button
+            type="button"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
+            :class="
+              (selectedButton.buttonStyle ?? 'elgato') === 'elgato'
+                ? 'bg-white/15 text-white'
+                : 'text-zinc-400 hover:text-zinc-200'
+            "
+            @click="setButtonStyle('elgato')"
+          >
+            {{ t('inspector.styleElgato') }}
+          </button>
+          <button
+            type="button"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
+            :class="
+              selectedButton.buttonStyle === 'solid'
+                ? 'bg-white/15 text-white'
+                : 'text-zinc-400 hover:text-zinc-200'
+            "
+            @click="setButtonStyle('solid')"
+          >
+            {{ t('inspector.styleSolid') }}
+          </button>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <button
-            v-for="swatch in STUDIO_SWATCHES"
-            :key="swatch.value"
-            type="button"
-            class="h-7 w-7 rounded-xl border transition-transform cursor-pointer hover:scale-105"
-            :class="
-              selectedButton.backgroundColor.toLowerCase() === swatch.value.toLowerCase()
-                ? 'border-white ring-2 ring-white/40'
-                : 'border-white/15'
-            "
-            :style="{ backgroundColor: swatch.value }"
-            :title="swatch.name"
-            @click="selectSwatch(swatch.value)"
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button
+              v-for="swatch in BRAND_SWATCHES"
+              :key="swatch.value"
+              type="button"
+              class="h-6 w-6 rounded-lg border transition-transform cursor-pointer hover:scale-105"
+              :class="
+                selectedButton.backgroundColor.toLowerCase() === swatch.value.toLowerCase()
+                  ? 'border-white ring-2 ring-white/40'
+                  : 'border-white/15'
+              "
+              :style="{ backgroundColor: swatch.value }"
+              :title="swatch.name"
+              @click="selectSwatch(swatch.value)"
+            />
+          </div>
+          <input
+            v-model="hexDraft"
+            type="text"
+            maxlength="7"
+            :placeholder="t('inspector.hexPlaceholder')"
+            class="w-[72px] px-2 py-1 rounded-lg bg-[#0B0C0F] border text-[11px] font-mono text-zinc-200 focus:outline-none"
+            :class="hexDraftValid ? 'border-white/10' : 'border-rose-500/60'"
+            @input="onHexDraftInput"
+            @focus="onHexDraftFocus"
+            @blur="onHexDraftBlur"
+            @keydown.enter="($event.target as HTMLInputElement).blur()"
           />
         </div>
       </div>
 
-      <!-- Vector Icon Picker -->
+      <!-- 3-Tab Professional Icon Library -->
       <div class="flex flex-col gap-2 border-t border-white/10 pt-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1 bg-[#0B0C0F]/75 border border-white/10 rounded-xl p-1">
-            <button
-              v-for="grp in (['lucide', 'mdi', 'material', 'si'] as const)"
-              :key="grp"
-              type="button"
-              class="px-2 py-0.5 rounded-lg text-[10px] font-semibold uppercase cursor-pointer transition-colors"
-              :class="
-                activeIconGroup === grp ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'
-              "
-              @click="activeIconGroup = grp"
-            >
-              {{ grp === 'si' ? 'Brand' : grp }}
-            </button>
-          </div>
-
-          <label
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-zinc-200 cursor-pointer"
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
+          <button
+            type="button"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
+            :class="iconTab === 'apps' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'"
+            @click="iconTab = 'apps'"
           >
-            <Icon icon="lucide:image-plus" class="text-xs" />
+            {{ t('inspector.tabApps') }}
+          </button>
+          <button
+            type="button"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
+            :class="iconTab === 'system' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'"
+            @click="iconTab = 'system'"
+          >
+            {{ t('inspector.tabSystem') }}
+          </button>
+          <button
+            type="button"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
+            :class="iconTab === 'custom' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-zinc-200'"
+            @click="iconTab = 'custom'"
+          >
+            {{ t('inspector.tabCustom') }}
+          </button>
+        </div>
+
+        <!-- Tab 1: Apps & Studio -->
+        <div
+          v-if="iconTab === 'apps'"
+          class="grid grid-cols-6 gap-1.5 max-h-40 overflow-y-auto cyber-scroll p-2 rounded-xl bg-[#0B0C0F]/60 border border-white/10"
+        >
+          <button
+            v-for="app in STUDIO_APPS"
+            :key="app.id"
+            type="button"
+            class="h-10 rounded-lg flex items-center justify-center p-1.5 transition-all cursor-pointer"
+            :class="
+              selectedButton.icon === app.id
+                ? 'bg-blue-600/30 ring-1 ring-blue-400'
+                : 'bg-white/5 hover:bg-white/10'
+            "
+            :title="app.label"
+            @click="selectIconForButton(app.id)"
+          >
+            <StudioIcon v-if="app.id.startsWith('studio:')" :name="app.id" />
+            <Icon v-else :icon="app.id" class="text-lg text-zinc-200" />
+          </button>
+        </div>
+
+        <!-- Tab 2: System (Lucide grouped) -->
+        <div
+          v-else-if="iconTab === 'system'"
+          class="flex flex-col gap-2.5 max-h-40 overflow-y-auto cyber-scroll p-2 rounded-xl bg-[#0B0C0F]/60 border border-white/10"
+        >
+          <div v-for="grp in SYSTEM_ICON_GROUPS" :key="grp.name" class="flex flex-col gap-1">
+            <span class="text-[9px] font-semibold uppercase tracking-wider text-zinc-500 px-0.5">
+              {{ grp.name }}
+            </span>
+            <div class="grid grid-cols-6 gap-1.5">
+              <button
+                v-for="ico in grp.icons"
+                :key="ico"
+                type="button"
+                class="h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer"
+                :class="
+                  selectedButton.icon === ico
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white/5 hover:bg-white/10 text-zinc-300'
+                "
+                :title="ico"
+                @click="selectIconForButton(ico)"
+              >
+                <Icon :icon="ico" class="text-sm" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Custom Image -->
+        <div
+          v-else
+          class="flex flex-col items-center gap-2 p-3 rounded-xl bg-[#0B0C0F]/60 border border-white/10 text-center"
+        >
+          <p class="text-[11px] text-zinc-400">{{ t('inspector.uploadHint') }}</p>
+          <label
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <Icon icon="lucide:image-plus" class="text-sm" />
             <span>{{ t('inspector.upload') }}</span>
             <input type="file" accept="image/png,image/jpeg" class="hidden" @change="handleCustomIconUpload" />
           </label>
         </div>
-
-        <input
-          v-model="searchQuery"
-          type="text"
-          :placeholder="t('inspector.iconSearch')"
-          class="w-full px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60"
-        />
-
-        <div
-          ref="iconScrollRef"
-          class="grid grid-cols-6 gap-1.5 max-h-36 overflow-y-auto cyber-scroll p-1.5 rounded-xl bg-[#0B0C0F]/60 border border-white/10"
-        >
-          <button
-            v-for="ico in visibleIcons"
-            :key="ico"
-            type="button"
-            class="h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer"
-            :class="
-              selectedButton.icon === ico
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white/5 hover:bg-white/10 text-zinc-300'
-            "
-            :title="ico"
-            @click="selectIconForButton(ico)"
-          >
-            <Icon :icon="ico" class="text-base" />
-          </button>
-          <div ref="sentinelRef" class="col-span-6 h-2" />
-          <div v-if="visibleIcons.length === 0" class="col-span-6 py-4 text-center text-[11px] text-zinc-500">
-            {{ t('inspector.noIcons') }}
-          </div>
-        </div>
       </div>
 
-      <!-- Cell Mode & Action Type -->
+      <!-- Cell Mode: Action / Monitor / Mascot -->
       <div class="flex flex-col gap-2.5 border-t border-white/10 pt-3">
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
           <button
             type="button"
-            class="py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
             :class="
               (selectedButton.buttonKind ?? 'action') === 'action'
                 ? 'bg-white/12 text-white'
@@ -861,7 +922,7 @@ const testOpenLink = async () => {
           </button>
           <button
             type="button"
-            class="py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
             :class="
               selectedButton.buttonKind === 'monitor'
                 ? 'bg-white/12 text-white'
@@ -871,10 +932,27 @@ const testOpenLink = async () => {
           >
             {{ t('inspector.modeMonitor') }}
           </button>
+          <button
+            type="button"
+            class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
+            :class="
+              selectedButton.buttonKind === 'mascot'
+                ? 'bg-white/12 text-white'
+                : 'text-zinc-400 hover:text-zinc-200'
+            "
+            @click="setButtonKind('mascot')"
+          >
+            {{ t('inspector.modeMascot') }}
+          </button>
+        </div>
+
+        <!-- Mascot Info -->
+        <div v-if="selectedButton.buttonKind === 'mascot'" class="p-3 rounded-xl bg-[#0B0C0F]/60 border border-white/10">
+          <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('inspector.mascotHint') }}</p>
         </div>
 
         <!-- Monitor Mode -->
-        <div v-if="selectedButton.buttonKind === 'monitor' && selectedButton.monitorConfig" class="flex flex-col gap-2">
+        <div v-else-if="selectedButton.buttonKind === 'monitor' && selectedButton.monitorConfig" class="flex flex-col gap-2">
           <label class="cyber-input-label">{{ t('inspector.metricLabel') }}</label>
           <select
             v-model="selectedButton.monitorConfig.metricType"
@@ -964,7 +1042,7 @@ const testOpenLink = async () => {
                 v-model="manualKey"
                 type="text"
                 :placeholder="t('shortcut.finalKey')"
-                class="flex-1 min-w-[90px] px-2 py-1 rounded-lg bg-[#0B0C0F] border border-white/10 text-[11px] text-zinc-200"
+                class="flex-1 min-w-[85px] px-2 py-1 rounded-lg bg-[#0B0C0F] border border-white/10 text-[11px] text-zinc-200"
               />
               <button
                 type="button"
@@ -1036,7 +1114,6 @@ const testOpenLink = async () => {
                 class="cyber-preset-btn px-2 py-1 text-[10px] font-medium inline-flex items-center gap-1"
                 @click="applyAppPreset(preset)"
               >
-                <Icon :icon="preset.icon" class="text-[11px]" />
                 <span>{{ preset.name }}</span>
               </button>
             </div>

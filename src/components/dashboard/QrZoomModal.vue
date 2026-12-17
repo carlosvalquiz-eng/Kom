@@ -6,24 +6,24 @@ import { maskPairingToken } from '../../lib/pairingToken';
 const { t } = useI18n({
   useScope: 'local',
   messages: {
+    es: {
+      qrZoom: {
+        zoomInAriaLabel: 'Ampliar {title}',
+        scanBankingApp: 'Escanea el código desde tu app',
+        scanQrCode: 'Escanea el código QR con la app KOM en tu Android',
+        closeModal: 'Cerrar',
+        connectionLink: 'Enlace de conexión',
+        copy: 'Copiar',
+      },
+    },
     en: {
       qrZoom: {
         zoomInAriaLabel: 'Zoom in {title}',
-        scanBankingApp: 'Scan the code with your banking app / e-wallet',
-        scanQrCode: 'Scan the QR code with your phone or iPad camera',
+        scanBankingApp: 'Scan the code',
+        scanQrCode: 'Scan the QR code with the KOM app on your phone',
         closeModal: 'Close modal',
         connectionLink: 'Connection link',
         copy: 'Copy',
-      },
-    },
-    vi: {
-      qrZoom: {
-        zoomInAriaLabel: 'Phóng to {title}',
-        scanBankingApp: 'Quét mã bằng app ngân hàng / ví điện tử',
-        scanQrCode: 'Quét mã QR từ camera điện thoại hoặc iPad',
-        closeModal: 'Đóng modal',
-        connectionLink: 'Đường dẫn kết nối',
-        copy: 'Sao chép',
       },
     },
   },

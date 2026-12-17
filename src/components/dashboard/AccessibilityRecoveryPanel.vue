@@ -6,6 +6,23 @@ import { Icon } from '@iconify/vue';
 const { t } = useI18n({
   useScope: 'local',
   messages: {
+    es: {
+      recovery: {
+        title: 'Recuperar permiso de Accesibilidad',
+        bundleIdentifierFallback: 'Identificador de paquete',
+        copiedBundleId: 'Identificador copiado',
+        bundleIdUnknown: 'identificador desconocido',
+        resetSteps:
+          'Pasos en macOS: cierra la app → elimina la entrada anterior → arrastra la nueva app a Accesibilidad → actívala → abre la app.',
+        copyExecutablePath: 'Copiar ruta del ejecutable',
+        couldNotResolve: 'No se pudo resolver',
+        devBinary: 'Binario dev',
+        copyAppBundlePath: 'Copiar ruta del paquete',
+        openSettings: 'Abrir Ajustes de Accesibilidad',
+        recheckTitle: 'Verificar permiso de nuevo',
+        recheck: 'Verificar',
+      },
+    },
     en: {
       recovery: {
         title: 'Recover Accessibility permission',
@@ -21,23 +38,6 @@ const { t } = useI18n({
         openSettings: 'Open Accessibility Settings',
         recheckTitle: 'Recheck permission',
         recheck: 'Recheck',
-      },
-    },
-    vi: {
-      recovery: {
-        title: 'Khôi phục Accessibility permission',
-        bundleIdentifierFallback: 'Mã bundle',
-        copiedBundleId: 'Đã copy bundle id',
-        bundleIdUnknown: 'bundle id chưa rõ',
-        resetSteps:
-          'Quy trình reset dev build: quit app → xoá entry cũ → kéo đúng `.app` vào Accessibility → bật lại → mở app → kiểm tra lại.',
-        copyExecutablePath: 'Sao chép executablePath',
-        couldNotResolve: 'Không resolve được',
-        devBinary: 'Dev binary',
-        copyAppBundlePath: 'Sao chép appBundlePath',
-        openSettings: 'Mở Accessibility Settings',
-        recheckTitle: 'Kiểm tra lại quyền',
-        recheck: 'Kiểm tra lại',
       },
     },
   },

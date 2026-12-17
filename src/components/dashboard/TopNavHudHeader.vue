@@ -1,40 +1,35 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
 import { useI18n } from 'vue-i18n';
+import KomMascot, { type KomMascotState } from '../KomMascot.vue';
 
 const { t } = useI18n({
   useScope: 'local',
   messages: {
     es: {
       header: {
-        logoAlt: 'Logo',
-        appName: 'Android Stream Desk',
+        appName: 'KOM',
         tagline: 'Estudio de Control',
-        wsLanIp: 'IP Local',
         copy: 'Copiar',
-        copied: 'Copiado',
         devicesCount: '{count} conectado | {count} conectados',
-        firewallGuide: 'Guía de Firewall y puertos',
-        syncTitle: 'Sincronizar diseño con el dispositivo Android',
+        firewallGuide: 'Guía de Firewall',
+        syncTitle: 'Sincronizar con el dispositivo Android',
         sync: 'Sincronizar',
-        settingsTitle: 'Ajustes del sistema y checklist',
+        settingsTitle: 'Ajustes de KOM',
         settings: 'Ajustes',
         listeningPort: 'Escuchando :{port}',
       },
     },
     en: {
       header: {
-        logoAlt: 'Logo',
-        appName: 'Android Stream Desk',
+        appName: 'KOM',
         tagline: 'Control Studio',
-        wsLanIp: 'Local IP',
         copy: 'Copy',
-        copied: 'Copied',
         devicesCount: '{count} connected',
-        firewallGuide: 'Firewall & port guide',
+        firewallGuide: 'Firewall guide',
         syncTitle: 'Sync layout to Android device',
         sync: 'Sync',
-        settingsTitle: 'System Settings & Checklist',
+        settingsTitle: 'KOM Settings',
         settings: 'Settings',
         listeningPort: 'Listening :{port}',
       },
@@ -61,6 +56,7 @@ defineProps<{
   wsBindError: any;
   webBindError: any;
   savedServerConfig: any;
+  mascotState?: KomMascotState;
 }>();
 
 const emit = defineEmits<{
@@ -69,6 +65,7 @@ const emit = defineEmits<{
   (e: 'syncLayout'): void;
   (e: 'openSettings'): void;
   (e: 'openGuide', topic: 'browser' | 'shortcut' | 'firewall'): void;
+  (e: 'pokeMascot'): void;
 }>();
 </script>
 
@@ -76,15 +73,18 @@ const emit = defineEmits<{
   <header
     class="h-14 shrink-0 bg-[#181A20]/90 backdrop-blur-xl border border-white/10 rounded-2xl px-4 flex items-center justify-between gap-3 shadow-lg"
   >
-    <!-- Left: Brand -->
+    <!-- Left: KOM Brand + Reactive Mascot -->
     <div class="flex items-center gap-3 min-w-0">
-      <div
-        class="h-9 w-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0"
+      <button
+        type="button"
+        class="p-0.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+        title="KOM"
+        @click="emit('pokeMascot')"
       >
-        <Icon icon="lucide:layout-grid" class="text-white text-lg" />
-      </div>
+        <KomMascot :state="mascotState || 'idle'" :size="38" />
+      </button>
       <div class="flex flex-col leading-tight truncate">
-        <span class="text-sm font-bold tracking-tight text-white truncate">
+        <span class="text-sm font-extrabold tracking-tight text-white truncate">
           {{ t('header.appName') }}
         </span>
         <span class="text-[10px] font-medium text-zinc-400 tracking-wide">
@@ -110,9 +110,7 @@ const emit = defineEmits<{
           :class="wsBindError ? 'bg-rose-400' : 'bg-emerald-400 animate-pulse'"
         ></span>
         <span>{{
-          wsBindError
-            ? listenerHealthBadge.label
-            : t('header.listeningPort', { port: serverPort })
+          wsBindError ? listenerHealthBadge.label : t('header.listeningPort', { port: serverPort })
         }}</span>
         <button
           v-if="wsBindError || webBindError"
@@ -125,9 +123,7 @@ const emit = defineEmits<{
       </div>
 
       <!-- Local IP + 1-Click Copy -->
-      <div
-        class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10"
-      >
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10">
         <Icon icon="lucide:wifi" class="text-xs text-zinc-400 shrink-0" />
         <span class="font-mono text-xs font-semibold text-zinc-200">
           {{ serverIp }}<span class="text-zinc-500">:</span>{{ serverPort }}

@@ -2,22 +2,10 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Icon } from '@iconify/vue';
-import { useUpdaterStore } from '../../stores/updater';
-import { FONT_TIER_CLASS } from '../../lib/typography';
 import type { ThemeName } from '../../lib/themes';
 import { i18n, setLocale, type SupportedLocale } from '../../i18n';
-import ModalThemeSelector from './ModalThemeSelector.vue';
-import Input from '../ui/Input.vue';
-import { maskPairingToken } from '../../lib/pairingToken';
 
-type SettingsGroupId =
-  | 'general'
-  | 'network'
-  | 'client-qr'
-  | 'permissions'
-  | 'updates'
-  | 'import-export'
-  | 'about';
+type SettingsTabId = 'general' | 'connection' | 'backup';
 
 const props = defineProps<{
   modelValue: boolean;
@@ -31,14 +19,8 @@ const props = defineProps<{
   pairingRotating: boolean;
   pairingError: string;
   savedServerConfig: any;
-  usbBridgeStatus: {
-    enabled: boolean;
-    adbPath: string | null;
-    state: string;
-    devices: Array<{ serial: string; state: string; reversed: boolean; allowed: boolean }>;
-    message: string | null;
-  } | null;
-  usbPolicySaving: boolean;
+  usbBridgeStatus?: any;
+  usbPolicySaving?: boolean;
   activeTheme: ThemeName;
   autostartOn: boolean;
   autostartLoading: boolean;
@@ -75,1115 +57,394 @@ const emit = defineEmits<{
   (e: 'openExternalLink', url: string): void;
 }>();
 
-const updaterStore = useUpdaterStore();
-const confirmRotateOpen = ref(false);
-const confirmRotatePairing = () => {
-  confirmRotateOpen.value = false;
-  emit('rotatePairingToken');
-};
-const activeSettingsGroup = ref<SettingsGroupId>('general');
-const typographyClass = FONT_TIER_CLASS;
-
+const activeTab = ref<SettingsTabId>('general');
 const activeLocale = computed<SupportedLocale>({
   get: () => i18n.global.locale.value as SupportedLocale,
   set: (value) => setLocale(value),
 });
 
-// SHARED-MESSAGES MARKER: this file's other hardcoded strings get folded
-// into this same `messages` object (under matching `en`/`vi` keys) rather
-// than each getting their own separate useI18n() call.
 const { t } = useI18n({
   useScope: 'local',
   messages: {
-    en: {
-      settings: {
-        language: { label: 'Language', en: 'English', vi: 'Vietnamese' },
-      },
+    es: {
       modal: {
-        title: 'Settings & System Information',
-        subtitle: 'Auto configuration, updater, and software license',
-        close: 'Close',
+        title: 'Ajustes de KOM',
+        subtitle: 'Preferencias del sistema, conexión y respaldo',
+        close: 'Cerrar',
       },
-      nav: {
-        ariaLabel: 'Settings groups',
-      },
-      groups: {
+      tabs: {
         general: 'General',
-        network: 'Network',
-        clientQr: 'Client & QR',
-        permissions: 'Permissions',
-        updates: 'Updates',
-        importExport: 'Import/Export',
-        about: 'About/Support',
+        connection: 'Conexión',
+        backup: 'Respaldo',
       },
       general: {
-        theme: 'Theme',
-        autostart: 'Autostart',
-        startWithSystem: 'Start with system:',
-        startWithSystemHint: 'Run hidden in the system tray on startup',
-        on: 'On',
-        off: 'Off',
+        autostartTitle: 'Iniciar con Windows',
+        autostartDesc: 'Abre KOM automáticamente al encender tu equipo.',
+        enabled: 'Activado',
+        disabled: 'Desactivado',
+        languageTitle: 'Idioma de la interfaz',
+        languageDesc: 'Selecciona el idioma de KOM.',
+        langEs: 'Español',
+        langEn: 'Inglés (English)',
+        themeTitle: 'Tema visual',
+        themeDesc: 'Elige la apariencia de la consola.',
+        themeDarkStudio: 'Estudio Oscuro',
+        themePureBlack: 'Negro Puro',
       },
-      network: {
-        currentlyRunningPort: 'Currently Running Port',
-        portAfterRestart: 'Port After Restart',
-        httpWebClientPort: 'HTTP Web Client Port',
-        webOn: 'Web On',
-        webOff: 'Web Off',
-        saving: 'Saving...',
-        saveAndRestart: 'Save and Restart',
+      connection: {
+        ipTitle: 'Dirección IP local y puerto',
+        qrTitle: 'Código QR de conexión rápida',
+        qrHint: 'Escanea este código desde tu celular o amplíalo para conectar por Wi-Fi.',
+        zoomQr: 'Ampliar QR',
+        reconnectTitle: 'Renovar código de emparejamiento',
+        reconnectDesc: 'Genera un nuevo token y desconecta dispositivos antiguos si es necesario.',
+        reconnectBtn: 'Reconectar / Renovar token',
+        rotating: 'Renovando...',
+        advancedSummary: 'Configuración avanzada de red',
+        wsPort: 'Puerto WebSocket',
+        webClient: 'Cliente Web HTTP (Navegador)',
+        webPort: 'Puerto HTTP',
+        listenScope: 'Solo localhost / USB (127.0.0.1)',
+        listenScopeHint: 'Actívalo únicamente si usas túnel USB ADB en lugar de Wi-Fi.',
+        saveAndRestart: 'Guardar y reiniciar KOM',
+        saving: 'Guardando...',
       },
-      pairing: {
-        title: 'Pairing code',
-        desc: 'Every phone and browser must scan the Companion QR once. The code lives only in the QR and the copied link.',
-        reset: 'Reset pairing code',
-        resetting: 'Resetting...',
-        confirm: 'All paired devices will be disconnected and must scan the new QR. Continue?',
-        confirmYes: 'Reset',
-        confirmNo: 'Cancel',
-        failed: 'Could not reset the pairing code: {error}',
-      },
-      clientQr: {
-        trustedWifiOnly: 'Only enable on trusted Wi-Fi',
-        copyWebUrl: 'Copy Web URL',
-        zoomTitle: 'Click to zoom in on the QR code',
-        zoomAria: 'Web Client QR code. Press Enter or Space to zoom in.',
-        openOnIpadBrowser: 'Open on iPad / Browser',
-        enableWebClientPrefix: 'Enable',
-        enableWebClientMid: 'in the',
-        enableWebClientSuffix: 'group to generate a URL + QR code for iPad/Browser.',
-      },
-      permissions: {
-        accessibilityLabel: 'Accessibility (macOS):',
-        accessibilityDesc:
-          'Required to send keyboard shortcuts to the focused app. If not enabled, open System Settings and enable it for the running binary.',
-        openSettingsTitle: 'Open Accessibility Settings',
-        openSystemSettings: 'Open System Settings',
-        detailsPrefix: 'For executablePath / bundle identifier details, see',
-        detailsBold: 'Accessibility recovery',
-        detailsSuffix: 'above on the dashboard.',
-      },
-      updates: {
-        updateLog: 'Update Log:',
-        readyToCheck: 'Ready to check',
-        check: 'Check',
-        checking: 'Checking for updates…',
-        upToDate: 'The app is on the latest version.',
-        updateReady: 'Update v{version} is ready.',
-        downloadingPct: 'Downloading… {pct}%',
-        downloadComplete: 'Download complete — installing now.',
-        checkFailed: 'Update check failed.',
-        updateAvailableText:
-          'A new update v{version} is available. Would you like to download and install it automatically?',
-        openDownloadPage: 'Open download page →',
-        downloadAndUpgrade: 'Download & upgrade automatically',
-        downloadingEllipsis: 'Downloading...',
-      },
-      importExport: {
-        exportImportLabel: 'Export/Import layout data:',
-        exportImportHint: 'Download or upload a JSON file of the key grid configuration',
-        exportTitle: 'Export the current configuration to a JSON file',
-        exportBtn: 'Export',
-        importTitle: 'Load configuration from a JSON file',
-        importBtn: 'Import',
-      },
-      about: {
-        softwareName: 'Software Name:',
-        appName: 'Android Stream Desk',
-        currentVersion: 'Current Version:',
-        author: 'Author:',
-        authorValue: 'aniadev',
-        license: 'License:',
-        licenseValue: 'MIT License',
-        sourceCode: 'Source Code:',
-        githubRepo: 'GitHub Repo',
-        supportDeveloper: 'Support the developer',
-        supportText:
-          'This project is completely free & open source. Buy the author a coffee if you find this app useful!',
-        buyCoffee: 'Buy me a coffee (Ko-Fi)',
-        momoZoomTitle: 'Click to zoom in on the MoMo QR code',
-        momoZoomAria: 'MoMo QR code. Click to zoom in.',
-        supportViaMomo: 'Support via MoMo',
-        momoAlt: 'MoMo QR',
-        scanMomo: 'Scan MoMo',
+      backup: {
+        title: 'Copia de seguridad del diseño',
+        desc: 'Exporta o importa tus páginas, botones, íconos y atajos en formato JSON.',
+        exportBtn: 'Exportar .json',
+        importBtn: 'Importar .json',
+        creditsTitle: 'Créditos y Licencia',
+        creditsBody:
+          'KOM es un fork personalizado de Android Stream Desk (creado por @aniadev), rediseñado con estética Studio y traducción íntegra al español.',
+        licenseLabel: 'Licencia: Apache-2.0 · Versión {version}',
+        repoBtn: 'Ver repositorio original',
       },
     },
-    vi: {
-      settings: {
-        language: { label: 'Ngôn ngữ', en: 'Tiếng Anh', vi: 'Tiếng Việt' },
-      },
+    en: {
       modal: {
-        title: 'Thiết lập & thông tin hệ thống',
-        subtitle: 'Tự động cấu hình, updater và giấy phép phần mềm',
-        close: 'Đóng',
+        title: 'KOM Settings',
+        subtitle: 'System preferences, connection, and backup',
+        close: 'Close',
       },
-      nav: {
-        ariaLabel: 'Settings groups',
-      },
-      groups: {
+      tabs: {
         general: 'General',
-        network: 'Network',
-        clientQr: 'Client & QR',
-        permissions: 'Permissions',
-        updates: 'Updates',
-        importExport: 'Import/Export',
-        about: 'About/Support',
+        connection: 'Connection',
+        backup: 'Backup',
       },
       general: {
-        theme: 'Giao diện',
-        autostart: 'Tự khởi động',
-        startWithSystem: 'Khởi động cùng hệ thống:',
-        startWithSystemHint: 'Chạy ẩn vào khay hệ thống (tray) khi bật máy',
-        on: 'Bật',
-        off: 'Tắt',
+        autostartTitle: 'Start with system',
+        autostartDesc: 'Launch KOM automatically on startup.',
+        enabled: 'Enabled',
+        disabled: 'Disabled',
+        languageTitle: 'Interface language',
+        languageDesc: 'Choose KOM display language.',
+        langEs: 'Spanish (Español)',
+        langEn: 'English',
+        themeTitle: 'Theme',
+        themeDesc: 'Choose console appearance.',
+        themeDarkStudio: 'Dark Studio',
+        themePureBlack: 'Pure Black',
       },
-      network: {
-        currentlyRunningPort: 'Cổng đang chạy',
-        portAfterRestart: 'Cổng sau khi khởi động lại',
-        httpWebClientPort: 'Port HTTP Web Client',
-        webOn: 'Web bật',
-        webOff: 'Web tắt',
-        saving: 'Đang lưu...',
-        saveAndRestart: 'Lưu và khởi động lại',
+      connection: {
+        ipTitle: 'Local IP & Port',
+        qrTitle: 'Quick Connect QR Code',
+        qrHint: 'Scan this code from your phone or zoom in to connect over Wi-Fi.',
+        zoomQr: 'Zoom QR',
+        reconnectTitle: 'Rotate pairing token',
+        reconnectDesc: 'Generates a fresh pairing code and invalidates old sessions.',
+        reconnectBtn: 'Reconnect / Rotate token',
+        rotating: 'Rotating...',
+        advancedSummary: 'Advanced network settings',
+        wsPort: 'WebSocket Port',
+        webClient: 'HTTP Web Client',
+        webPort: 'HTTP Port',
+        listenScope: 'Loopback / USB only (127.0.0.1)',
+        listenScopeHint: 'Enable only when using ADB USB reverse instead of Wi-Fi.',
+        saveAndRestart: 'Save & restart KOM',
+        saving: 'Saving...',
       },
-      pairing: {
-        title: 'Mã ghép đôi',
-        desc: 'Mỗi điện thoại và trình duyệt cần quét QR của Companion một lần. Mã chỉ nằm trong QR và link sao chép.',
-        reset: 'Đặt lại mã ghép đôi',
-        resetting: 'Đang đặt lại...',
-        confirm: 'Mọi thiết bị đã ghép đôi sẽ bị ngắt kết nối và phải quét lại QR mới. Tiếp tục?',
-        confirmYes: 'Đặt lại',
-        confirmNo: 'Hủy',
-        failed: 'Không đặt lại được mã ghép đôi: {error}',
-      },
-      clientQr: {
-        trustedWifiOnly: 'Chỉ bật trên Wi-Fi tin cậy',
-        copyWebUrl: 'Copy Web URL',
-        zoomTitle: 'Click để phóng to mã QR',
-        zoomAria: 'Mã QR Web Client. Nhấn Enter hoặc Space để phóng to.',
-        openOnIpadBrowser: 'Mở trên iPad / Browser',
-        enableWebClientPrefix: 'Bật',
-        enableWebClientMid: 'trong nhóm',
-        enableWebClientSuffix: 'để sinh URL + QR cho iPad/Browser.',
-      },
-      permissions: {
-        accessibilityLabel: 'Accessibility (macOS):',
-        accessibilityDesc:
-          'Cần thiết để gửi phím tắt vào app đang focus. Nếu chưa bật, mở System Settings và bật cho binary đang chạy.',
-        openSettingsTitle: 'Mở Accessibility Settings',
-        openSystemSettings: 'Mở System Settings',
-        detailsPrefix: 'Chi tiết executablePath / bundle identifier xem tại',
-        detailsBold: 'khôi phục Accessibility',
-        detailsSuffix: 'phía trên dashboard.',
-      },
-      updates: {
-        updateLog: 'Nhật ký cập nhật:',
-        readyToCheck: 'Sẵn sàng kiểm tra',
-        check: 'Check',
-        checking: 'Đang kiểm tra bản cập nhật…',
-        upToDate: 'Ứng dụng ở phiên bản mới nhất.',
-        updateReady: 'Bản cập nhật v{version} đã sẵn sàng.',
-        downloadingPct: 'Đang tải xuống… {pct}%',
-        downloadComplete: 'Đã tải xong — đang tiến hành cài đặt.',
-        checkFailed: 'Kiểm tra cập nhật lỗi.',
-        updateAvailableText:
-          'Có bản cập nhật mới v{version}. Bạn có muốn tải xuống và cài đặt tự động?',
-        openDownloadPage: 'Mở trang tải xuống →',
-        downloadAndUpgrade: 'Tải & nâng cấp tự động',
-        downloadingEllipsis: 'Đang tải xuống...',
-      },
-      importExport: {
-        exportImportLabel: 'Xuất/Nhập dữ liệu layout:',
-        exportImportHint: 'Tải về hoặc tải lên file JSON cấu hình lưới phím',
-        exportTitle: 'Xuất cấu hình hiện tại ra file JSON',
-        exportBtn: 'Export',
-        importTitle: 'Nạp cấu hình từ file JSON',
-        importBtn: 'Import',
-      },
-      about: {
-        softwareName: 'Tên phần mềm:',
-        appName: 'Android Stream Desk',
-        currentVersion: 'Phiên bản hiện tại:',
-        author: 'Tác giả:',
-        authorValue: 'aniadev',
-        license: 'Giấy phép:',
-        licenseValue: 'MIT License',
-        sourceCode: 'Mã nguồn:',
-        githubRepo: 'GitHub Repo',
-        supportDeveloper: 'Ủng hộ nhà phát triển',
-        supportText:
-          'Dự án hoàn toàn miễn phí & mã nguồn mở. Hãy mời tác giả một ly cà phê nếu bạn thấy ứng dụng này hữu ích!',
-        buyCoffee: 'Buy me a coffee (Ko-Fi)',
-        momoZoomTitle: 'Click để phóng to QR MoMo',
-        momoZoomAria: 'Mã QR MoMo. Nhấn để phóng to.',
-        supportViaMomo: 'Ủng hộ qua MoMo',
-        momoAlt: 'MoMo QR',
-        scanMomo: 'Quét MoMo',
+      backup: {
+        title: 'Layout Backup',
+        desc: 'Export or import your pages, buttons, icons, and shortcuts as JSON.',
+        exportBtn: 'Export .json',
+        importBtn: 'Import .json',
+        creditsTitle: 'Credits & License',
+        creditsBody:
+          'KOM is a custom fork of Android Stream Desk (by @aniadev), redesigned with a Studio hardware aesthetic.',
+        licenseLabel: 'License: Apache-2.0 · Version {version}',
+        repoBtn: 'View upstream repository',
       },
     },
   },
 });
-
-const settingsGroups = computed<Array<{ id: SettingsGroupId; label: string; icon: string }>>(() => [
-  { id: 'general', label: t('groups.general'), icon: 'lucide:sliders-horizontal' },
-  { id: 'network', label: t('groups.network'), icon: 'lucide:wifi' },
-  { id: 'client-qr', label: t('groups.clientQr'), icon: 'lucide:qr-code' },
-  { id: 'permissions', label: t('groups.permissions'), icon: 'lucide:shield-check' },
-  { id: 'updates', label: t('groups.updates'), icon: 'lucide:refresh-cw' },
-  { id: 'import-export', label: t('groups.importExport'), icon: 'lucide:database' },
-  { id: 'about', label: t('groups.about'), icon: 'lucide:info' },
-]);
-
-const visibleSettingsGroups = computed(() =>
-  settingsGroups.value.filter(group => group.id !== 'permissions' || props.isMac),
-);
-
-const activeWsPort = computed(() => props.runningWsPort ?? props.serverPort);
-
-const usbBridgeView = computed(() => {
-  const s = props.usbBridgeStatus;
-  if (!props.savedServerConfig?.loopbackOnly) return null;
-  if (!s || !s.enabled) {
-    return {
-      icon: 'lucide:usb',
-      classes: 'text-slate-500',
-      label: 'USB bridge starting…',
-      detail: 'Restart Companion if this does not change.',
-    };
-  }
-  const linked = s.devices.filter(d => d.reversed).map(d => d.serial);
-  switch (s.state) {
-    case 'linked':
-      return {
-        icon: 'lucide:usb',
-        classes: 'text-emerald-300',
-        label: `USB linked: ${linked.join(', ')}`,
-        detail: 'adb reverse active. Phone reconnects on its own.',
-      };
-    case 'pending':
-      return {
-        icon: 'lucide:smartphone',
-        classes: 'text-amber-300',
-        label: 'Phone connected, not allowed yet',
-        detail: s.message ?? 'Allow it below to use it as a deck.',
-      };
-    case 'unauthorized':
-      return {
-        icon: 'lucide:smartphone',
-        classes: 'text-amber-300',
-        label: 'Phone waiting for USB debugging approval',
-        detail: s.message ?? 'Accept the prompt on the phone and tick "Always allow".',
-      };
-    case 'installing':
-      return {
-        icon: 'lucide:download',
-        classes: 'text-cyan-300',
-        label: 'Installing the app on the phone…',
-        detail: s.message ?? '',
-      };
-    case 'adb-missing':
-      return {
-        icon: 'lucide:triangle-alert',
-        classes: 'text-rose-300',
-        label: 'adb not found',
-        detail: s.message ?? 'Install Android platform-tools or set adbPath in server.json.',
-      };
-    case 'error':
-      return {
-        icon: 'lucide:triangle-alert',
-        classes: 'text-rose-300',
-        label: 'USB bridge error',
-        detail: s.message ?? '',
-      };
-    default:
-      return {
-        icon: 'lucide:usb',
-        classes: 'text-slate-400',
-        label: 'Waiting for a phone on USB',
-        detail: s.adbPath ? `Using ${s.adbPath}` : (s.message ?? ''),
-      };
-  }
-});
-
-const usbAllowedDevices = computed<string[]>(() => props.savedServerConfig?.usbAllowedDevices ?? []);
-const usbAutoInstall = computed<boolean>(() => Boolean(props.savedServerConfig?.usbAutoInstall));
-
-// Connected USB phones plus allowed phones that are not plugged in right
-// now, so an allowed serial can be removed without plugging it back in.
-const usbDeviceRows = computed(() => {
-  const connected = props.usbBridgeStatus?.devices ?? [];
-  const rows = connected.map(d => ({
-    serial: d.serial,
-    allowed: usbAllowedDevices.value.includes(d.serial),
-    status: d.reversed ? 'linked' : d.state === 'device' ? 'connected' : d.state,
-  }));
-  for (const serial of usbAllowedDevices.value) {
-    if (!rows.some(r => r.serial === serial)) {
-      rows.push({ serial, allowed: true, status: 'not connected' });
-    }
-  }
-  return rows;
-});
-
-const toggleUsbDevice = (serial: string) => {
-  const allowed = usbAllowedDevices.value.includes(serial)
-    ? usbAllowedDevices.value.filter(s => s !== serial)
-    : [...usbAllowedDevices.value, serial];
-  emit('updateUsbPolicy', { allowedDevices: allowed, autoInstall: usbAutoInstall.value });
-};
-
-const toggleUsbAutoInstall = () => {
-  emit('updateUsbPolicy', { allowedDevices: usbAllowedDevices.value, autoInstall: !usbAutoInstall.value });
-};
-
-const updateStatusText = computed(() => {
-  switch (updaterStore.state) {
-    case 'checking':
-      return t('updates.checking');
-    case 'no-update':
-      return t('updates.upToDate');
-    case 'available':
-      return t('updates.updateReady', { version: updaterStore.update?.version });
-    case 'downloading':
-      return t('updates.downloadingPct', { pct: updaterStore.progressPct });
-    case 'ready':
-      return t('updates.downloadComplete');
-    case 'error':
-      return updaterStore.errorMsg ?? t('updates.checkFailed');
-    default:
-      return '';
-  }
-});
-
-const scrollToSettingsGroup = (id: SettingsGroupId) => {
-  if (!visibleSettingsGroups.value.some(group => group.id === id)) return;
-  activeSettingsGroup.value = id;
-  const el = document.getElementById(`settings-group-${id}`);
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-};
-
-const onSettingsScroll = (e: Event) => {
-  const container = e.target as HTMLElement;
-  if (!container) return;
-  const groups: SettingsGroupId[] = visibleSettingsGroups.value.map(g => g.id);
-  let current: SettingsGroupId = groups[0];
-  for (const id of groups) {
-    const el = document.getElementById(`settings-group-${id}`);
-    if (!el) continue;
-    const top = el.getBoundingClientRect().top - container.getBoundingClientRect().top;
-    if (top <= 80) current = id;
-  }
-  if (current !== activeSettingsGroup.value) {
-    activeSettingsGroup.value = current;
-  }
-};
 </script>
 
 <template>
   <transition name="fade">
     <div
       v-if="modelValue"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 cursor-default"
+      @click.self="emit('update:modelValue', false)"
     >
       <div
-        class="cyber-modal w-[840px] max-w-full max-h-[calc(100vh-2rem)] flex flex-col p-0 relative overflow-hidden"
+        class="w-[640px] max-w-full max-h-[88vh] bg-[#181A20] border border-white/10 rounded-2xl flex flex-col overflow-hidden shadow-2xl"
+        role="dialog"
+        aria-modal="true"
       >
-        <!-- Sticky Header -->
-        <div
-          class="flex items-center gap-3 px-6 py-4 cyber-divider sticky top-0 z-10 bg-slate-950/95 backdrop-blur-md"
-        >
-          <img src="/logo.png" alt="Logo" class="h-9 w-9 shrink-0" />
-          <div class="flex-1 min-w-0">
-            <h2 class="text-sm font-bold text-slate-50 uppercase tracking-wider">
-              {{ t('modal.title') }}
-            </h2>
-            <p class="text-[9px] text-slate-500 mt-0.5">
-              {{ t('modal.subtitle') }}
-            </p>
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+          <div>
+            <h2 class="text-sm font-bold text-white">{{ t('modal.title') }}</h2>
+            <p class="text-[11px] text-zinc-400 mt-0.5">{{ t('modal.subtitle') }}</p>
           </div>
           <button
             type="button"
-            class="w-8 h-8 rounded-md text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-            @click="emit('update:modelValue', false)"
+            class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 cursor-pointer transition-colors"
             :title="t('modal.close')"
-            :aria-label="t('modal.close')"
+            @click="emit('update:modelValue', false)"
           >
-            <Icon icon="lucide:x" class="text-base" />
+            <Icon icon="lucide:x" class="text-sm" />
           </button>
         </div>
 
-        <!-- Body: 2-col layout, left rail nav + scrollable content -->
-        <div class="flex flex-1 overflow-hidden min-h-0">
-          <nav
-            class="w-[160px] shrink-0 border-r border-slate-800/60 p-3 flex flex-col gap-1 overflow-y-auto bg-slate-950/40"
-            :aria-label="t('nav.ariaLabel')"
-          >
+        <!-- 3 Clean Tabs -->
+        <div class="px-6 pt-4">
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0C0F] border border-white/10">
             <button
-              v-for="g in visibleSettingsGroups"
-              :key="g.id"
+              v-for="tab in ([
+                { id: 'general', label: t('tabs.general'), icon: 'lucide:sliders-horizontal' },
+                { id: 'connection', label: t('tabs.connection'), icon: 'lucide:wifi' },
+                { id: 'backup', label: t('tabs.backup'), icon: 'lucide:archive' },
+              ] as const)"
+              :key="tab.id"
               type="button"
-              @click="scrollToSettingsGroup(g.id)"
-              class="flex items-center gap-2 px-2.5 py-1.5 rounded-md font-bold uppercase tracking-wider transition cursor-pointer text-left"
-              :class="[
-                typographyClass.control,
-                activeSettingsGroup === g.id
-                  ? 'bg-cyan-400/10 text-cyan-300 border border-cyan-400/30'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent',
-              ]"
+              class="py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              :class="
+                activeTab === tab.id ? 'bg-white/12 text-white' : 'text-zinc-400 hover:text-zinc-200'
+              "
+              @click="activeTab = tab.id"
             >
-              <Icon :icon="g.icon" class="text-xs shrink-0" />
-              <span class="truncate">{{ g.label }}</span>
+              <Icon :icon="tab.icon" class="text-xs" />
+              <span>{{ tab.label }}</span>
             </button>
-          </nav>
-
-          <div
-            class="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6 text-xs text-slate-300"
-            @scroll.passive="onSettingsScroll"
-          >
-            <!-- ===== Group: General ===== -->
-            <section id="settings-group-general" class="flex flex-col gap-3 scroll-mt-4">
-              <div class="flex items-center gap-2">
-                <Icon icon="lucide:sliders-horizontal" class="text-sm text-cyan-400" />
-                <h3 class="cyber-section-title">{{ t('groups.general') }}</h3>
-              </div>
-
-              <!-- Theme -->
-              <div class="flex flex-col gap-2.5">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-slate-500"
-                  >{{ t('general.theme') }}</span
-                >
-                <ModalThemeSelector
-                  :active-theme="activeTheme"
-                  @set-theme="emit('setTheme', $event)"
-                />
-              </div>
-
-              <!-- Language -->
-              <div class="flex flex-col gap-2.5">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-slate-500"
-                  >{{ t('settings.language.label') }}</span
-                >
-                <select
-                  v-model="activeLocale"
-                  class="cyber-inset bg-brand-dark border border-brand-border text-slate-100 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-brand-accent transition-colors"
-                >
-                  <option value="en">{{ t('settings.language.en') }}</option>
-                  <option value="vi">{{ t('settings.language.vi') }}</option>
-                </select>
-              </div>
-
-              <!-- Autostart -->
-              <div class="flex flex-col gap-2.5">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-slate-500"
-                  >{{ t('general.autostart') }}</span
-                >
-                <div class="cyber-inset flex items-center justify-between p-3">
-                  <div class="flex flex-col gap-0.5 min-w-0">
-                    <span class="font-medium text-slate-300">{{ t('general.startWithSystem') }}</span>
-                    <span class="text-[9px] text-slate-500"
-                      >{{ t('general.startWithSystemHint') }}</span
-                    >
-                  </div>
-                  <button
-                    @click="emit('toggleAutostart')"
-                    :disabled="autostartLoading"
-                    class="cyber-action-btn font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5 flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                    :class="
-                      autostartOn
-                        ? 'border-cyan-400/70 text-cyan-300 bg-slate-900/80 shadow shadow-cyan-900/20'
-                        : 'border-slate-750 text-slate-400 hover:border-slate-600'
-                    "
-                  >
-                    <Icon
-                      v-if="autostartLoading"
-                      icon="lucide:loader-2"
-                      class="animate-spin text-xs"
-                    />
-                    <span>{{ autostartOn ? t('general.on') : t('general.off') }}</span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <!-- ===== Group: Network ===== -->
-            <section id="settings-group-network" class="flex flex-col gap-3 scroll-mt-4">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                  <Icon icon="lucide:wifi" class="text-sm text-cyan-400" />
-                  <h3 class="cyber-section-title">{{ t('groups.network') }}</h3>
-                </div>
-                <span
-                  class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[9px] font-bold uppercase tracking-wider shrink-0"
-                  :class="
-                    hasPendingServerChanges
-                      ? 'border-amber-300/40 bg-amber-400/10 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.08)]'
-                      : 'border-emerald-300/25 bg-emerald-400/5 text-emerald-300/80'
-                  "
-                >
-                  <Icon
-                    :icon="hasPendingServerChanges ? 'lucide:triangle-alert' : 'lucide:check'"
-                    class="text-[11px]"
-                  />
-                  {{ networkSettingsBadgeText }}
-                </span>
-              </div>
-
-              <div class="cyber-inset flex flex-col gap-3 p-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label class="flex flex-col gap-1.5">
-                    <span class="cyber-input-label">{{ t('network.currentlyRunningPort') }}</span>
-                    <div
-                      class="h-[38px] rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2.5 font-mono text-xs text-slate-400 shadow-inner"
-                    >
-                      {{ activeWsPort }}
-                    </div>
-                  </label>
-
-                  <label class="flex flex-col gap-1.5">
-                    <span class="cyber-input-label">{{ t('network.portAfterRestart') }}</span>
-                    <Input
-                      v-model="serverConfigDraft.wsPort"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      class="font-mono"
-                      :class="
-                        serverConfigValidationError
-                          ? 'border-rose-500/40 focus:ring-rose-500/40'
-                          : hasPendingServerChanges
-                            ? 'border-amber-300/35 focus:ring-amber-300/30'
-                            : ''
-                      "
-                    />
-                  </label>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
-                  <label class="flex flex-col gap-1.5">
-                    <span class="cyber-input-label">{{ t('network.httpWebClientPort') }}</span>
-                    <Input
-                      v-model="serverConfigDraft.webPort"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      class="font-mono"
-                    />
-                  </label>
-
-                  <button
-                    type="button"
-                    class="cyber-action-btn h-[38px] min-w-[116px] font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5 flex items-center justify-center gap-1.5"
-                    :class="
-                      serverConfigDraft.webEnabled
-                        ? 'border-cyan-400/70 text-cyan-300 bg-slate-900/80 shadow shadow-cyan-900/20'
-                        : 'border-slate-750 text-slate-400 hover:border-slate-600'
-                    "
-                    @click="serverConfigDraft.webEnabled = !serverConfigDraft.webEnabled"
-                  >
-                    <Icon
-                      :icon="
-                        serverConfigDraft.webEnabled
-                          ? 'lucide:toggle-right'
-                          : 'lucide:toggle-left'
-                      "
-                      class="text-sm"
-                    />
-                    {{ serverConfigDraft.webEnabled ? t('network.webOn') : t('network.webOff') }}
-                  </button>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-center">
-                  <div class="flex flex-col gap-1">
-                    <span class="cyber-input-label">Listen Scope</span>
-                    <p class="text-[10px] leading-relaxed text-slate-500">
-                      <template v-if="serverConfigDraft.loopbackOnly">
-                        Listeners bind <span class="font-mono text-slate-300">127.0.0.1</span> only.
-                        Nothing on the LAN can connect; use USB mode (<span class="font-mono">adb reverse</span>).
-                      </template>
-                      <template v-else>
-                        Listeners bind all interfaces so phones on the LAN can connect over Wi-Fi.
-                      </template>
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    class="cyber-action-btn h-[38px] min-w-[116px] font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5 flex items-center justify-center gap-1.5"
-                    :class="
-                      serverConfigDraft.loopbackOnly
-                        ? 'border-cyan-400/70 text-cyan-300 bg-slate-900/80 shadow shadow-cyan-900/20'
-                        : 'border-slate-750 text-slate-400 hover:border-slate-600'
-                    "
-                    :title="
-                      serverConfigDraft.loopbackOnly
-                        ? 'USB only: bind 127.0.0.1, unreachable from the LAN'
-                        : 'LAN: bind 0.0.0.0, reachable over Wi-Fi'
-                    "
-                    @click="serverConfigDraft.loopbackOnly = !serverConfigDraft.loopbackOnly"
-                  >
-                    <Icon
-                      :icon="serverConfigDraft.loopbackOnly ? 'lucide:usb' : 'lucide:wifi'"
-                      class="text-sm"
-                    />
-                    {{ serverConfigDraft.loopbackOnly ? 'USB Only' : 'LAN' }}
-                  </button>
-                </div>
-
-                <div
-                  v-if="usbBridgeView"
-                  class="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2"
-                  data-testid="usb-bridge-status"
-                >
-                  <Icon :icon="usbBridgeView.icon" class="text-sm mt-0.5 shrink-0" :class="usbBridgeView.classes" />
-                  <div class="flex flex-col gap-0.5 min-w-0">
-                    <span class="text-[10px] font-bold uppercase tracking-wider" :class="usbBridgeView.classes">
-                      {{ usbBridgeView.label }}
-                    </span>
-                    <span v-if="usbBridgeView.detail" class="text-[10px] leading-relaxed text-slate-500 break-words">
-                      {{ usbBridgeView.detail }}
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  v-if="usbBridgeView"
-                  class="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2"
-                  data-testid="usb-devices"
-                >
-                  <span class="cyber-input-label">USB Phones</span>
-                  <p class="text-[10px] leading-relaxed text-slate-500">
-                    Only allowed phones get <span class="font-mono">adb reverse</span> and the app launched.
-                    Any other phone plugged in (e.g. to charge) is left alone.
-                  </p>
-                  <p v-if="usbDeviceRows.length === 0" class="text-[10px] text-slate-500">
-                    No phone on USB. Plug one in with USB debugging enabled.
-                  </p>
-                  <div
-                    v-for="row in usbDeviceRows"
-                    :key="row.serial"
-                    class="flex items-center justify-between gap-3"
-                  >
-                    <div class="flex flex-col min-w-0">
-                      <span class="font-mono text-[11px] text-slate-200 truncate">{{ row.serial }}</span>
-                      <span class="text-[9px] uppercase tracking-wider text-slate-500">{{ row.status }}</span>
-                    </div>
-                    <button
-                      type="button"
-                      class="cyber-action-btn h-[30px] min-w-[84px] font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1 disabled:opacity-50"
-                      :class="
-                        row.allowed
-                          ? 'border-slate-750 text-slate-400 hover:border-rose-500/60 hover:text-rose-300'
-                          : 'border-cyan-400/70 text-cyan-300 bg-slate-900/80'
-                      "
-                      :disabled="usbPolicySaving"
-                      @click="toggleUsbDevice(row.serial)"
-                    >
-                      {{ row.allowed ? 'Remove' : 'Allow' }}
-                    </button>
-                  </div>
-
-                  <div class="flex items-center justify-between gap-3 pt-2 cyber-divider">
-                    <div class="flex flex-col gap-0.5">
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Auto-install app</span>
-                      <span class="text-[10px] leading-relaxed text-slate-500">
-                        Install the client APK on allowed phones that don't have it yet.
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      class="cyber-action-btn h-[30px] min-w-[64px] font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1 disabled:opacity-50"
-                      :class="
-                        usbAutoInstall
-                          ? 'border-cyan-400/70 text-cyan-300 bg-slate-900/80'
-                          : 'border-slate-750 text-slate-400 hover:border-slate-600'
-                      "
-                      :disabled="usbPolicySaving"
-                      @click="toggleUsbAutoInstall"
-                    >
-                      {{ usbAutoInstall ? 'On' : 'Off' }}
-                    </button>
-                  </div>
-                </div>
-
-                <div class="flex flex-col gap-2 pt-2 cyber-divider">
-                  <p
-                    class="text-[10px] leading-relaxed"
-                    :class="
-                      serverConfigValidationError || serverConfigError
-                        ? 'text-rose-300'
-                        : hasPendingServerChanges
-                          ? 'text-amber-200/90'
-                          : 'text-slate-500'
-                    "
-                  >
-                    <Icon
-                      v-if="serverConfigSaving"
-                      icon="lucide:loader-circle"
-                      class="inline text-[11px] animate-spin mr-1 align-middle"
-                    />
-                    <Icon
-                      v-else-if="serverConfigValidationError || serverConfigError"
-                      icon="lucide:triangle-alert"
-                      class="inline text-[11px] mr-1 align-middle text-rose-300"
-                    />
-                    <Icon
-                      v-else-if="hasPendingServerChanges"
-                      icon="lucide:triangle-alert"
-                      class="inline text-[11px] mr-1 align-middle text-amber-300"
-                    />
-                    <Icon
-                      v-else
-                      icon="lucide:check"
-                      class="inline text-[11px] mr-1 align-middle text-emerald-300/80"
-                    />
-                    {{ serverConfigSaveHint }}
-                  </p>
-
-                  <button
-                    type="button"
-                    class="cyber-action-btn w-full font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 text-[10px] uppercase tracking-wider px-3 py-2 flex items-center justify-center gap-1.5"
-                    :disabled="!canSaveServerConfig"
-                    :aria-disabled="!canSaveServerConfig"
-                    :title="serverConfigSaveHint"
-                    @click="emit('saveNetworkSettingsAndRelaunch')"
-                  >
-                    <Icon
-                      :icon="serverConfigSaving ? 'lucide:loader-circle' : 'lucide:refresh-cw'"
-                      class="text-xs"
-                      :class="serverConfigSaving ? 'animate-spin' : ''"
-                    />
-                    {{ serverConfigSaving ? t('network.saving') : t('network.saveAndRestart') }}
-                  </button>
-                </div>
-              </div>
-
-              <div class="cyber-inset p-3 flex flex-col gap-2">
-                <div class="flex items-center gap-2">
-                  <Icon icon="lucide:key-round" class="text-sm text-cyan-400" />
-                  <span class="cyber-input-label">{{ t('pairing.title') }}</span>
-                </div>
-                <p class="text-[10px] text-slate-400 leading-relaxed">{{ t('pairing.desc') }}</p>
-                <div
-                  v-if="confirmRotateOpen"
-                  role="alertdialog"
-                  class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 flex flex-col gap-2"
-                >
-                  <p class="text-[10.5px] text-amber-200 leading-relaxed">{{ t('pairing.confirm') }}</p>
-                  <div class="flex gap-2 justify-end">
-                    <button
-                      type="button"
-                      class="cyber-action-btn font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5"
-                      @click="confirmRotateOpen = false"
-                    >
-                      {{ t('pairing.confirmNo') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="cyber-action-btn font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5 border-rose-500/50 text-rose-200"
-                      @click="confirmRotatePairing"
-                    >
-                      {{ t('pairing.confirmYes') }}
-                    </button>
-                  </div>
-                </div>
-                <button
-                  v-else
-                  type="button"
-                  class="cyber-action-btn w-full sm:w-fit font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 text-[10px] uppercase tracking-wider px-3 py-2 flex items-center justify-center gap-1.5"
-                  :disabled="pairingRotating"
-                  @click="confirmRotateOpen = true"
-                >
-                  <Icon
-                    :icon="pairingRotating ? 'lucide:loader-circle' : 'lucide:rotate-ccw-key'"
-                    class="text-xs"
-                    :class="pairingRotating ? 'animate-spin' : ''"
-                  />
-                  {{ pairingRotating ? t('pairing.resetting') : t('pairing.reset') }}
-                </button>
-                <p v-if="pairingError" class="text-[10px] text-rose-300">
-                  {{ t('pairing.failed', { error: pairingError }) }}
-                </p>
-              </div>
-            </section>
-
-            <!-- ===== Group: Client & QR ===== -->
-            <section id="settings-group-client-qr" class="flex flex-col gap-3 scroll-mt-4">
-              <div class="flex items-center gap-2">
-                <Icon icon="lucide:qr-code" class="text-sm text-cyan-400" />
-                <h3 class="cyber-section-title">{{ t('groups.clientQr') }}</h3>
-              </div>
-
-              <div
-                v-if="webClientUrl"
-                class="cyber-inset p-3 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-start"
-              >
-                <div class="flex flex-col gap-2 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <Icon icon="lucide:triangle-alert" class="text-amber-400 text-sm shrink-0" />
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-amber-300/90"
-                      >{{ t('clientQr.trustedWifiOnly') }}</span
-                    >
-                  </div>
-                  <div
-                    class="rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2.5 font-mono text-[11px] text-slate-300 shadow-inner truncate"
-                  >
-                    {{ maskPairingToken(webClientUrl) }}
-                  </div>
-                  <button
-                    type="button"
-                    class="cyber-action-btn w-full sm:w-fit font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-2 flex items-center justify-center gap-1.5"
-                    @click="emit('copyWebClientUrl')"
-                  >
-                    <Icon :icon="updaterStore.errorMsg ? 'lucide:alert-circle' : 'lucide:copy'" class="text-xs" />
-                    {{ t('clientQr.copyWebUrl') }}
-                  </button>
-                </div>
-
-                <div
-                  class="w-56 rounded-xl border border-cyan-400/20 bg-slate-950/80 p-3.5 shadow-[0_0_24px_rgba(34,211,238,0.08)] flex flex-col items-center justify-center gap-2"
-                >
-                  <button
-                    v-if="props.webClientQrSvg"
-                    type="button"
-                    class="w-48 h-48 rounded-lg overflow-hidden bg-white p-1 cursor-zoom-in transition-all focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 outline-none hover:scale-[1.02]"
-                    @click="emit('openZoomModal', 'Web Client LAN', webClientUrl, props.webClientQrSvg)"
-                    @keydown.enter="emit('openZoomModal', 'Web Client LAN', webClientUrl, props.webClientQrSvg)"
-                    @keydown.space.prevent="emit('openZoomModal', 'Web Client LAN', webClientUrl, props.webClientQrSvg)"
-                    :title="t('clientQr.zoomTitle')"
-                    :aria-label="t('clientQr.zoomAria')"
-                  >
-                    <div v-html="props.webClientQrSvg" class="w-full h-full"></div>
-                  </button>
-                  <div
-                    class="mt-1 text-center text-[8.5px] font-bold uppercase tracking-wider text-cyan-300/80"
-                  >
-                    {{ t('clientQr.openOnIpadBrowser') }}
-                  </div>
-                </div>
-              </div>
-              <p v-else class="text-[10px] text-slate-500 leading-relaxed">
-                {{ t('clientQr.enableWebClientPrefix') }} <strong class="text-slate-300">Web Client</strong> {{ t('clientQr.enableWebClientMid') }}
-                <em>Network</em> {{ t('clientQr.enableWebClientSuffix') }}
-              </p>
-            </section>
-
-            <!-- ===== Group: Permissions (mac only) ===== -->
-            <section
-              v-if="isMac"
-              id="settings-group-permissions"
-              class="flex flex-col gap-3 scroll-mt-4"
-            >
-              <div class="flex items-center gap-2">
-                <Icon icon="lucide:shield-check" class="text-sm text-cyan-400" />
-                <h3 class="cyber-section-title">{{ t('groups.permissions') }}</h3>
-              </div>
-
-              <div class="cyber-inset flex items-center justify-between p-3">
-                <div class="flex flex-col gap-0.5 min-w-0">
-                  <span class="font-medium text-slate-300">{{ t('permissions.accessibilityLabel') }}</span>
-                  <span class="text-[9px] text-slate-500">
-                    {{ t('permissions.accessibilityDesc') }}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  class="cyber-action-btn font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5 flex items-center justify-center gap-1.5 shrink-0"
-                  @click="emit('openAccessibilitySettings')"
-                  :title="t('permissions.openSettingsTitle')"
-                >
-                  <Icon icon="lucide:external-link" class="text-xs" />
-                  <span>{{ t('permissions.openSystemSettings') }}</span>
-                </button>
-              </div>
-
-              <p class="text-[9px] text-slate-500 leading-relaxed px-1">
-                {{ t('permissions.detailsPrefix') }}
-                <strong class="text-slate-300">{{ t('permissions.detailsBold') }}</strong> {{ t('permissions.detailsSuffix') }}
-              </p>
-            </section>
-
-            <!-- ===== Group: Updates ===== -->
-            <section id="settings-group-updates" class="flex flex-col gap-3 scroll-mt-4">
-              <div class="flex items-center gap-2">
-                <Icon icon="lucide:refresh-cw" class="text-sm text-cyan-400" />
-                <h3 class="cyber-section-title">{{ t('groups.updates') }}</h3>
-              </div>
-
-              <div class="cyber-inset flex flex-col gap-3 p-3">
-                <div class="flex items-center justify-between">
-                  <div class="flex flex-col gap-0.5 min-w-0">
-                    <span class="font-medium text-slate-300">{{ t('updates.updateLog') }}</span>
-                    <span class="text-[10px] text-slate-500 font-bold uppercase mt-0.5">
-                      {{ updateStatusText || t('updates.readyToCheck') }}
-                    </span>
-                  </div>
-                  <button
-                    class="cyber-action-btn font-bold cursor-pointer disabled:opacity-50 text-[10px] uppercase tracking-wider px-3 py-1.5"
-                    :disabled="
-                      updaterStore.state === 'checking' || updaterStore.state === 'downloading'
-                    "
-                    @click="updaterStore.checkForUpdates()"
-                  >
-                    {{ t('updates.check') }}
-                  </button>
-                </div>
-
-                <div
-                  v-if="updaterStore.state === 'available'"
-                  class="flex flex-col gap-2 pt-2 cyber-divider"
-                >
-                  <p class="text-[10px] text-emerald-400 font-medium">
-                    {{ t('updates.updateAvailableText', { version: updaterStore.update?.version }) }}
-                  </p>
-                  <button
-                    class="cyber-action-btn font-bold w-full uppercase tracking-wider text-[10px] py-1.5 cursor-pointer"
-                    @click="updaterStore.startInstall()"
-                  >
-                    {{
-                      (updaterStore.update as any)?.isManual
-                        ? t('updates.openDownloadPage')
-                        : t('updates.downloadAndUpgrade')
-                    }}
-                  </button>
-                </div>
-
-                <div
-                  v-if="updaterStore.state === 'downloading'"
-                  class="flex flex-col gap-1.5 pt-2 cyber-divider"
-                >
-                  <div class="flex justify-between text-[10px] font-mono text-slate-300">
-                    <span>{{ t('updates.downloadingEllipsis') }}</span>
-                    <span class="text-cyan-400">{{ updaterStore.progressPct }}%</span>
-                  </div>
-                  <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                    <div
-                      class="h-full bg-cyan-500 rounded-full transition-all duration-150"
-                      :style="{ width: `${updaterStore.progressPct}%` }"
-                    ></div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <!-- ===== Group: Import/Export ===== -->
-            <section id="settings-group-import-export" class="flex flex-col gap-3 scroll-mt-4">
-              <div class="flex items-center gap-2">
-                <Icon icon="lucide:database" class="text-sm text-cyan-400" />
-                <h3 class="cyber-section-title">{{ t('groups.importExport') }}</h3>
-              </div>
-
-              <div class="cyber-inset flex items-center justify-between p-3">
-                <div class="flex flex-col gap-0.5 min-w-0">
-                  <span class="font-medium text-slate-300">{{ t('importExport.exportImportLabel') }}</span>
-                  <span class="text-[9px] text-slate-500"
-                    >{{ t('importExport.exportImportHint') }}</span
-                  >
-                </div>
-                <div class="flex gap-2 shrink-0">
-                  <button
-                    type="button"
-                    class="cyber-action-btn font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5 flex items-center gap-1.5"
-                    @click="emit('handleExport')"
-                    :title="t('importExport.exportTitle')"
-                  >
-                    <Icon icon="lucide:download" class="text-xs" />
-                    <span>{{ t('importExport.exportBtn') }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="cyber-action-btn font-bold cursor-pointer text-[10px] uppercase tracking-wider px-3 py-1.5 flex items-center gap-1.5"
-                    @click="emit('triggerImport')"
-                    :title="t('importExport.importTitle')"
-                  >
-                    <Icon icon="lucide:upload" class="text-xs" />
-                    <span>{{ t('importExport.importBtn') }}</span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <!-- ===== Group: About/Support ===== -->
-            <section id="settings-group-about" class="flex flex-col gap-3 scroll-mt-4">
-              <div class="flex items-center gap-2">
-                <Icon icon="lucide:info" class="text-sm text-cyan-400" />
-                <h3 class="cyber-section-title">{{ t('groups.about') }}</h3>
-              </div>
-
-              <div class="flex flex-col gap-3">
-                <div class="cyber-inset p-3">
-                  <div class="grid grid-cols-2 gap-y-2">
-                    <span class="text-slate-400 font-medium">{{ t('about.softwareName') }}</span>
-                    <span class="text-slate-200 font-bold justify-self-end"
-                      >{{ t('about.appName') }}</span
-                    >
-                    <span class="text-slate-400 font-medium">{{ t('about.currentVersion') }}</span>
-                    <span class="font-mono text-cyan-300 justify-self-end"
-                      >v{{ appVersion }}</span
-                    >
-                    <span class="text-slate-400 font-medium">{{ t('about.author') }}</span>
-                    <span class="text-slate-200 justify-self-end font-semibold">{{ t('about.authorValue') }}</span>
-                    <span class="text-slate-400 font-medium">{{ t('about.license') }}</span>
-                    <span class="font-mono text-slate-200 justify-self-end">{{ t('about.licenseValue') }}</span>
-                    <span class="text-slate-400 font-medium">{{ t('about.sourceCode') }}</span>
-                    <span class="justify-self-end">
-                      <a
-                        href="https://github.com/aniadev/android-stream-desk"
-                        @click.prevent="
-                          emit('openExternalLink', 'https://github.com/aniadev/android-stream-desk')
-                        "
-                        class="text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer"
-                      >
-                        {{ t('about.githubRepo') }} <Icon icon="lucide:external-link" class="text-[10px]" />
-                      </a>
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  class="p-3 bg-gradient-to-r from-fuchsia-950/20 via-violet-950/30 to-cyan-950/20 rounded-xl border border-violet-500/20 flex flex-col sm:flex-row gap-4 items-center justify-between shadow-[0_0_24px_rgba(139,92,246,0.05)]"
-                >
-                  <div
-                    class="flex-1 flex flex-col gap-1 items-center sm:items-start text-center sm:text-left"
-                  >
-                    <div class="flex items-center gap-1.5 text-xs font-bold text-fuchsia-300">
-                      <Icon icon="mdi:coffee" class="text-sm shrink-0" />
-                      <span>{{ t('about.supportDeveloper') }}</span>
-                    </div>
-                    <p class="text-[9px] text-slate-400 max-w-[280px] leading-relaxed">
-                      {{ t('about.supportText') }}
-                    </p>
-                    <a
-                      href="https://ko-fi.com/ania9"
-                      @click.prevent="emit('openExternalLink', 'https://ko-fi.com/ania9')"
-                      class="mt-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-fuchsia-500/30 bg-fuchsia-950/30 hover:bg-fuchsia-900/40 hover:border-fuchsia-400 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-fuchsia-200 shadow shadow-fuchsia-950/20 transition duration-150 cursor-pointer"
-                    >
-                      <Icon icon="lucide:external-link" class="text-xs" />
-                      <span>{{ t('about.buyCoffee') }}</span>
-                    </a>
-                  </div>
-                  <div class="w-[148px] shrink-0 p-2 flex flex-col items-center gap-1">
-                    <button
-                      type="button"
-                      class="w-full rounded bg-white p-0.5 cursor-zoom-in transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-cyan-500 outline-none"
-                      :title="t('about.momoZoomTitle')"
-                      :aria-label="t('about.momoZoomAria')"
-                      @click="emit('openImageZoom', t('about.supportViaMomo'), '/donate/momo.png')"
-                    >
-                      <img
-                        src="/donate/momo.png"
-                        :alt="t('about.momoAlt')"
-                        class="w-full aspect-square object-cover rounded"
-                      />
-                    </button>
-                    <span
-                      class="text-[8px] font-extrabold tracking-wider uppercase text-cyan-300/80"
-                      >{{ t('about.scanMomo') }}</span
-                    >
-                  </div>
-                </div>
-              </div>
-            </section>
           </div>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 overflow-y-auto cyber-scroll flex flex-col gap-4">
+          <!-- TAB 1: GENERAL -->
+          <template v-if="activeTab === 'general'">
+            <!-- Autostart -->
+            <div class="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10">
+              <div>
+                <h3 class="text-xs font-semibold text-white">{{ t('general.autostartTitle') }}</h3>
+                <p class="text-[11px] text-zinc-400 mt-0.5">{{ t('general.autostartDesc') }}</p>
+              </div>
+              <button
+                type="button"
+                :disabled="autostartLoading"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50"
+                :class="
+                  autostartOn
+                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                    : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'
+                "
+                @click="emit('toggleAutostart')"
+              >
+                {{ autostartOn ? t('general.enabled') : t('general.disabled') }}
+              </button>
+            </div>
+
+            <!-- Language -->
+            <div class="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10">
+              <div>
+                <h3 class="text-xs font-semibold text-white">{{ t('general.languageTitle') }}</h3>
+                <p class="text-[11px] text-zinc-400 mt-0.5">{{ t('general.languageDesc') }}</p>
+              </div>
+              <select
+                v-model="activeLocale"
+                class="cyber-select px-3 py-1.5 text-xs font-medium"
+              >
+                <option value="es">{{ t('general.langEs') }}</option>
+                <option value="en">{{ t('general.langEn') }}</option>
+              </select>
+            </div>
+
+            <!-- Simple Theme Selector (2 options) -->
+            <div class="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10">
+              <div>
+                <h3 class="text-xs font-semibold text-white">{{ t('general.themeTitle') }}</h3>
+                <p class="text-[11px] text-zinc-400 mt-0.5">{{ t('general.themeDesc') }}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
+                  :class="
+                    activeTheme === 'cyber'
+                      ? 'bg-blue-600/25 border-blue-500/50 text-white'
+                      : 'bg-white/5 border-white/10 text-zinc-400 hover:text-zinc-200'
+                  "
+                  @click="emit('setTheme', 'cyber')"
+                >
+                  {{ t('general.themeDarkStudio') }}
+                </button>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
+                  :class="
+                    activeTheme === 'midnight'
+                      ? 'bg-blue-600/25 border-blue-500/50 text-white'
+                      : 'bg-white/5 border-white/10 text-zinc-400 hover:text-zinc-200'
+                  "
+                  @click="emit('setTheme', 'midnight')"
+                >
+                  {{ t('general.themePureBlack') }}
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- TAB 2: CONNECTION -->
+          <template v-else-if="activeTab === 'connection'">
+            <!-- IP & Large QR -->
+            <div class="p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10 flex items-center justify-between gap-4">
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[11px] font-semibold text-zinc-400">{{ t('connection.ipTitle') }}</span>
+                <span class="font-mono text-base font-bold text-white">
+                  {{ serverIp }}:{{ runningWsPort || serverPort }}
+                </span>
+                <p class="text-[11px] text-zinc-400 max-w-xs">{{ t('connection.qrHint') }}</p>
+              </div>
+
+              <button
+                v-if="webClientQrSvg"
+                type="button"
+                class="p-2.5 bg-white rounded-2xl shadow-md hover:scale-105 transition-transform cursor-pointer shrink-0"
+                :title="t('connection.zoomQr')"
+                @click="emit('openZoomModal', 'KOM', webClientUrl, webClientQrSvg)"
+                v-html="webClientQrSvg"
+              />
+            </div>
+
+            <!-- Reconnect / Rotate Token -->
+            <div class="flex items-center justify-between gap-4 p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10">
+              <div>
+                <h3 class="text-xs font-semibold text-white">{{ t('connection.reconnectTitle') }}</h3>
+                <p class="text-[11px] text-zinc-400 mt-0.5">{{ t('connection.reconnectDesc') }}</p>
+                <p v-if="pairingError" class="text-[11px] text-rose-400 mt-1">{{ pairingError }}</p>
+              </div>
+              <button
+                type="button"
+                :disabled="pairingRotating"
+                class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer shrink-0 disabled:opacity-50"
+                @click="emit('rotatePairingToken')"
+              >
+                {{ pairingRotating ? t('connection.rotating') : t('connection.reconnectBtn') }}
+              </button>
+            </div>
+
+            <!-- Collapsed Advanced Network Settings -->
+            <details class="rounded-xl bg-[#0B0C0F]/70 border border-white/10 p-4">
+              <summary class="text-xs font-semibold text-zinc-200 cursor-pointer select-none">
+                {{ t('connection.advancedSummary') }}
+              </summary>
+
+              <div class="mt-4 flex flex-col gap-3 border-t border-white/10 pt-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="flex flex-col gap-1">
+                    <label class="text-[11px] font-medium text-zinc-400">{{ t('connection.wsPort') }}</label>
+                    <input
+                      v-model="serverConfigDraft.wsPort"
+                      type="text"
+                      class="px-3 py-1.5 rounded-xl bg-[#181A20] border border-white/10 text-xs font-mono text-white"
+                    />
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-[11px] font-medium text-zinc-400">{{ t('connection.webPort') }}</label>
+                    <input
+                      v-model="serverConfigDraft.webPort"
+                      type="text"
+                      :disabled="!serverConfigDraft.webEnabled"
+                      class="px-3 py-1.5 rounded-xl bg-[#181A20] border border-white/10 text-xs font-mono text-white disabled:opacity-40"
+                    />
+                  </div>
+                </div>
+
+                <label class="flex items-center justify-between text-xs text-zinc-300 cursor-pointer">
+                  <span>{{ t('connection.webClient') }}</span>
+                  <input v-model="serverConfigDraft.webEnabled" type="checkbox" class="accent-blue-500" />
+                </label>
+
+                <label class="flex items-center justify-between text-xs text-zinc-300 cursor-pointer">
+                  <div>
+                    <span>{{ t('connection.listenScope') }}</span>
+                    <p class="text-[10px] text-zinc-500">{{ t('connection.listenScopeHint') }}</p>
+                  </div>
+                  <input v-model="serverConfigDraft.loopbackOnly" type="checkbox" class="accent-blue-500" />
+                </label>
+
+                <p v-if="serverConfigValidationError || serverConfigError" class="text-[11px] text-rose-400">
+                  {{ serverConfigValidationError || serverConfigError }}
+                </p>
+
+                <button
+                  type="button"
+                  :disabled="!canSaveServerConfig || serverConfigSaving"
+                  class="py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-40"
+                  @click="emit('saveNetworkSettingsAndRelaunch')"
+                >
+                  {{ serverConfigSaving ? t('connection.saving') : t('connection.saveAndRestart') }}
+                </button>
+              </div>
+            </details>
+          </template>
+
+          <!-- TAB 3: BACKUP & CREDITS -->
+          <template v-else>
+            <div class="p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10 flex flex-col gap-3">
+              <div>
+                <h3 class="text-xs font-semibold text-white">{{ t('backup.title') }}</h3>
+                <p class="text-[11px] text-zinc-400 mt-0.5">{{ t('backup.desc') }}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  @click="emit('handleExport')"
+                >
+                  <Icon icon="lucide:download" class="text-xs" />
+                  <span>{{ t('backup.exportBtn') }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1.5 cursor-pointer"
+                  @click="emit('triggerImport')"
+                >
+                  <Icon icon="lucide:upload" class="text-xs" />
+                  <span>{{ t('backup.importBtn') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10 flex flex-col gap-2">
+              <h3 class="text-xs font-semibold text-white">{{ t('backup.creditsTitle') }}</h3>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('backup.creditsBody') }}</p>
+              <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                <span class="text-[10px] font-mono text-zinc-500">
+                  {{ t('backup.licenseLabel', { version: appVersion }) }}
+                </span>
+                <button
+                  type="button"
+                  class="text-[11px] font-semibold text-blue-400 hover:underline cursor-pointer"
+                  @click="emit('openExternalLink', 'https://github.com/aniadev/android-stream-desk')"
+                >
+                  {{ t('backup.repoBtn') }}
+                </button>
+              </div>
+            </div>
+          </template>
         </div>
       </div>
     </div>

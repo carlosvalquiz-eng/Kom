@@ -5,9 +5,33 @@ import { useConnectionStore } from './connection';
 import { applyTheme, isValidTheme, type ThemeName } from '../lib/themes';
 import { sanitizeLinkUrl } from '../lib/linkUrl';
 
+const VI_TO_ES_LABELS: Record<string, string> = {
+  'Chụp hình': 'Captura',
+  'Chụp màn hình': 'Captura',
+  'Tìm kiếm': 'Buscar',
+  'Âm lượng (+)': 'Volumen +',
+  'Âm lượng (-)': 'Volumen -',
+  'Khóa máy': 'Bloquear',
+  'Màn hình khóa': 'Bloquear',
+  'Sao chép': 'Copiar',
+  'Dán': 'Pegar',
+  'Phát/Tạm dừng': 'Play/Pause',
+  'Tắt tiếng': 'Silenciar',
+};
+
 const backfillButton = (b: any): ButtonConfig => {
   if (b.emoji && !b.icon) b.icon = 'mdi:button';
   b.buttonKind = b.buttonKind ?? 'action';
+  if (typeof b.label === 'string') {
+    const trimmed = b.label.trim();
+    if (VI_TO_ES_LABELS[trimmed]) {
+      b.label = VI_TO_ES_LABELS[trimmed];
+    } else if (/^Trang\s+\d+$/i.test(trimmed)) {
+      b.label = trimmed.replace(/^Trang/i, 'Página');
+    } else if (/^Nút\s+\d+$/i.test(trimmed)) {
+      b.label = trimmed.replace(/^Nút/i, 'Botón');
+    }
+  }
   return b as ButtonConfig;
 };
 
@@ -34,7 +58,8 @@ const sanitizeButton = (b: any, i: number): ButtonConfig => ({
   icon: sanitizeIcon(b?.icon),
   backgroundColor: typeof b?.backgroundColor === 'string' ? b.backgroundColor : '#1e293b',
   actionType: VALID_ACTIONS.has(b?.actionType) ? b.actionType : 'shortcut',
-  buttonKind: b?.buttonKind === 'monitor' ? 'monitor' : 'action',
+  buttonKind: b?.buttonKind === 'monitor' ? 'monitor' : b?.buttonKind === 'mascot' ? 'mascot' : 'action',
+  buttonStyle: b?.buttonStyle === 'solid' ? 'solid' : 'elgato',
   monitorConfig:
     b?.buttonKind === 'monitor' && b?.monitorConfig
       ? {
@@ -57,11 +82,22 @@ const sanitizeButton = (b: any, i: number): ButtonConfig => ({
 const migrateLayout = (raw: any): Layout => {
   let pages: Page[];
   if (Array.isArray(raw.pages) && raw.pages.length > 0) {
-    pages = (raw.pages as any[]).map((p) => ({
-      id: p.id ?? 'page_1',
-      name: p.name,
-      buttons: (Array.isArray(p.buttons) ? p.buttons : []).map(backfillButton),
-    }));
+    pages = (raw.pages as any[]).map((p, idx) => {
+      let pageName = p.name;
+      if (typeof pageName === 'string') {
+        const trimmed = pageName.trim();
+        if (/^(Trang|Page)\s+\d+$/i.test(trimmed)) {
+          pageName = trimmed.replace(/^(Trang|Page)/i, 'Página');
+        }
+      } else {
+        pageName = `Página ${idx + 1}`;
+      }
+      return {
+        id: p.id ?? `page_${idx + 1}`,
+        name: pageName,
+        buttons: (Array.isArray(p.buttons) ? p.buttons : []).map(backfillButton),
+      };
+    });
   } else {
     const btns = (Array.isArray(raw.buttons) ? raw.buttons : []).map(backfillButton);
     pages = [{ id: 'page_1', buttons: btns }];
