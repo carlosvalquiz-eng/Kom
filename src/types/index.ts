@@ -1,34 +1,59 @@
 export type ActionType = 'shortcut' | 'media' | 'app' | 'command' | 'link';
 export type MetricType = 'ram_percent' | 'cpu_percent';
+export type WidgetType =
+  | 'clock'
+  | 'weather'
+  | 'clock_weather'
+  | 'sys_stats'
+  | 'social'
+  | 'calendar'
+  | 'gmail'
+  | 'notes'
+  | 'mascot'
+  | 'photo'
+  | 'embed';
 
 export interface MonitorConfig {
   metricType: MetricType;
   intervalMs: number;
 }
 
+export interface WidgetConfig {
+  city?: string;
+  showSeconds?: boolean;
+  imageUrl?: string;
+  embedUrl?: string;
+  socialPlatform?: 'youtube' | 'tiktok' | 'instagram' | 'twitch';
+  socialHandle?: string;
+  socialApiKey?: string;
+  socialFollowers?: string;
+  socialViews?: string;
+  calendarIcsUrl?: string;
+  gmailEndpoint?: string;
+  notesItems?: string[];
+}
+
 export interface ButtonConfig {
   id: string;
   label: string;
-  icon: string; // Replaces emoji with an icon (e.g., "mdi:play", "lucide:settings")
-  emoji?: string; // Backward compatibility with old config
+  showLabel?: boolean;
+  icon: string;
+  emoji?: string;
   backgroundColor: string;
   actionType: ActionType;
-  buttonKind?: 'action' | 'monitor' | 'mascot';
+  buttonKind?: 'action' | 'monitor' | 'mascot' | 'widget';
+  widgetType?: WidgetType;
+  widgetConfig?: WidgetConfig;
   buttonStyle?: 'elgato' | 'solid';
   monitorConfig?: MonitorConfig;
-  // For 'shortcut': e.g. "Ctrl+Shift+Tab" or a standalone key like "Play"
   shortcutValue?: string;
-  // For 'media': play_pause, volume_up, volume_down, mute, next, prev
   mediaAction?: string;
-  // For 'app': path to the .exe file, e.g. "C:\\Windows\\notepad.exe"
   appPath?: string;
-  // For 'command': raw shell string (sh -c or cmd /C), runs with user privileges
   commandValue?: string;
-  // For 'link': http(s) URL — opens with the OS default browser (Windows `cmd /c start ""`, macOS `open`, Linux `xdg-open`)
   linkUrl?: string;
-  // For custom icon rendering configuration (cover, contain, fill, normal)
   iconSizing?: 'normal' | 'cover' | 'contain' | 'fill';
-  colSpan?: 1 | 2;
+  colSpan?: 1 | 2 | 3;
+  rowSpan?: 1 | 2;
   genshinFrame?: number;
 }
 

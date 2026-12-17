@@ -6,8 +6,8 @@ import { useConnectionStore } from '../stores/connection';
 import { useLayoutStore } from '../stores/layout';
 import { useSettingsStore } from '../stores/settings';
 import GridArea from '../components/GridArea.vue';
-import KomChatPopover from '../components/KomChatPopover.vue';
 import { Icon } from '@iconify/vue';
+import { useKomAgentStore } from '../stores/komAgent';
 import { acquireWakeLock, releaseWakeLock, isWakeLockActive } from '../lib/wakelock';
 import { unlockAudio } from '../lib/clicksound';
 import { parseApkConnectPayload } from '../lib/apkConnectQr';
@@ -21,6 +21,7 @@ import {
 const connectionStore = useConnectionStore();
 const layoutStore = useLayoutStore();
 const settingsStore = useSettingsStore();
+const komAgent = useKomAgentStore();
 const { keepScreenOn, showWhenLocked, vibrateOnClick, soundOnClick, displayFitMode } =
   storeToRefs(settingsStore);
 
@@ -198,9 +199,36 @@ const { t } = useI18n({
   },
 });
 
+const demoMode = ref(
+  typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('demo') === '1' ||
+      window.location.hash.includes('demo=1')),
+);
+
 const showConnectModal = computed(() => {
-  return !connectionStore.hasConnectedOnce && connectionStore.status !== 'connected';
+  return !demoMode.value && !connectionStore.hasConnectedOnce && connectionStore.status !== 'connected';
 });
+
+const enableDemoMode = () => {
+  demoMode.value = true;
+  connectionStore.disconnect();
+};
+
+const exitDemoMode = () => {
+  demoMode.value = false;
+};
+
+watch(
+  () => connectionStore.ipAddress,
+  (val) => {
+    if (!val) return;
+    const match = val.trim().match(/^([^:\s]+):(\d{2,5})$/);
+    if (match) {
+      connectionStore.ipAddress = match[1];
+      connectionStore.port = match[2];
+    }
+  },
+);
 
 const toastMessage = ref<string | null>(null);
 const isSubmitted = ref(false);
@@ -643,12 +671,12 @@ onUnmounted(() => {
     class="w-screen flex flex-col overflow-hidden relative"
     :style="containerStyle"
   >
-    <!-- Grid Area occupies 98% of the screen when connected -->
+    <!-- Grid Area occupies 100% of the screen when connected or in demo mode -->
     <div
-      v-if="connectionStore.status === 'connected' || (connectionStore.hasConnectedOnce && !showConnectModal)"
-      class="flex-1 w-full h-full flex items-center justify-center"
+      v-if="demoMode || connectionStore.status === 'connected' || (connectionStore.hasConnectedOnce && !showConnectModal)"
+      class="h-[100dvh] w-screen overflow-hidden flex flex-col"
     >
-      <GridArea :viewport-key="viewportKey" class="w-full h-full origin-center" />
+      <GridArea :viewport-key="viewportKey" class="flex-1 min-h-0 w-full" />
     </div>
 
     <!-- Offline Glass Connection Modal Popup centered when not connected -->
@@ -841,14 +869,37 @@ onUnmounted(() => {
                     : t('client.connect.connectNow')
             }}
           </button>
+
+          <button
+            type="button"
+            class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+            @click="enableDemoMode"
+          >
+            Modo Vista Previa (Simulado)
+          </button>
         </div>
       </div>
       </div>
     </div>
 
+    <!-- Demo Mode Pill -->
+    <div
+      v-if="demoMode"
+      class="absolute top-3 right-3 z-40 flex items-center gap-2"
+    >
+      <button
+        type="button"
+        class="bg-[#181A20]/90 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-2 border border-white/15 shadow-lg text-[11px] font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer"
+        @click="exitDemoMode"
+      >
+        <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+        <span>Vista Previa · Salir</span>
+      </button>
+    </div>
+
     <!-- Absolute miniature HUD float: small pill on the top right when connected or silently reconnecting -->
     <div
-      v-if="connectionStore.status === 'connected' || connectionStore.hasConnectedOnce"
+      v-else-if="connectionStore.status === 'connected' || connectionStore.hasConnectedOnce"
       class="absolute top-4 right-4 z-40 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-2 border border-slate-800 shadow-lg select-none duration-150 hover:bg-slate-850 cursor-pointer animate-pulse"
       @click="settingsOpen = true"
     >
@@ -1181,6 +1232,14 @@ onUnmounted(() => {
       </div>
     </Teleport>
 
-    <KomChatPopover />
+    <!-- Discrete 1-line KOM Voice Subtitle (never covers buttons) -->
+    <transition name="fade">
+      <div
+        v-if="komAgent.subtitleText"
+        class="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] px-4 py-1.5 rounded-full bg-[#181A20]/90 backdrop-blur-md border border-white/15 shadow-xl text-xs font-medium text-zinc-100 truncate pointer-events-none"
+      >
+        {{ komAgent.subtitleText }}
+      </div>
+    </transition>
   </div>
 </template>

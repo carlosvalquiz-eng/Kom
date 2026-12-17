@@ -2,11 +2,13 @@
 import { computed } from 'vue';
 import type { ButtonConfig } from '../types';
 import { Icon } from '@iconify/vue';
+import { hexToRgb } from '../lib/color';
 import { useLayoutStore } from '../stores/layout';
 import { useConnectionStore } from '../stores/connection';
 import { createTapTracker } from '../lib/tapTracker';
 import StudioIcon from './StudioIcon.vue';
 import KomMascot, { type KomMascotState } from './KomMascot.vue';
+import DeckWidgets from './DeckWidgets.vue';
 import { useKomAgentStore } from '../stores/komAgent';
 
 const layoutStore = useLayoutStore();
@@ -27,9 +29,55 @@ const emit = defineEmits<{
 const accentColor = computed(() => props.button.backgroundColor || '#3b82f6');
 const isSolidStyle = computed(() => props.button.buttonStyle === 'solid');
 const isStudioIcon = computed(() => props.button.icon?.startsWith('studio:'));
-const isLongLabel = computed(() => props.button.label && props.button.label.length > 10);
+const showLabel = computed(() => props.button.showLabel === true && !!props.button.label);
 const isMonitor = computed(() => props.button.buttonKind === 'monitor');
 const isMascot = computed(() => props.button.buttonKind === 'mascot');
+const isWidget = computed(() => props.button.buttonKind === 'widget');
+const isSlotEmpty = computed(
+  () =>
+    (props.button.buttonKind ?? 'action') === 'action' &&
+    !props.button.icon &&
+    !props.button.label,
+);
+const isFullBleedWidget = computed(
+  () =>
+    isWidget.value &&
+    (props.button.widgetType === 'photo' ||
+      props.button.widgetType === 'embed' ||
+      props.button.widgetType === 'weather' ||
+      props.button.widgetType === 'clock_weather' ||
+      props.button.widgetType === 'calendar' ||
+      props.button.widgetType === 'gmail' ||
+      props.button.widgetType === 'notes'),
+);
+
+const accentRgba = (alpha: number) => {
+  const rgb = hexToRgb(accentColor.value);
+  if (!rgb) return `rgba(59, 130, 246, ${alpha})`;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+};
+
+const keycapStyle = computed(() => {
+  if (isFullBleedWidget.value) {
+    return {
+      backgroundColor: '#0b0c10',
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 6px 14px rgba(0,0,0,0.5)',
+    };
+  }
+  if (isSolidStyle.value) {
+    return {
+      backgroundColor: accentColor.value,
+      boxShadow:
+        'inset 0 1px 0 rgba(255,255,255,0.24), inset 0 -2px 0 rgba(0,0,0,0.35), 0 6px 14px rgba(0,0,0,0.45)',
+    };
+  }
+  // Backlit LCD Stream Deck keycap
+  return {
+    background: `radial-gradient(circle at 50% 55%, ${accentRgba(0.42)} 0%, ${accentRgba(0.14)} 54%, rgba(11,12,16,0.98) 100%)`,
+    backgroundColor: '#0b0c10',
+    boxShadow: `inset 0 1px 0 rgba(255,255,255,0.2), inset 0 0 18px ${accentRgba(0.24)}, inset 0 -2px 0 rgba(0,0,0,0.55), 0 6px 14px rgba(0,0,0,0.5)`,
+  };
+});
 
 const mascotState = computed<KomMascotState>(() => {
   if (komAgent.state !== 'idle') return komAgent.state;
@@ -87,6 +135,13 @@ function onPointerDown(e: PointerEvent) {
 function onPointerUp(e: PointerEvent) {
   if (e.pointerType === 'mouse') return;
   if (tap.up(e.pointerId, e.clientX, e.clientY, Date.now())) {
+    if (
+      (isMascot.value || (isWidget.value && props.button.widgetType === 'mascot')) &&
+      !props.isPreview
+    ) {
+      komAgent.wakeAndListen();
+      return;
+    }
     emit('press', props.button);
   }
 }
@@ -97,8 +152,11 @@ function onPointerCancel(e: PointerEvent) {
 
 function handleClick() {
   if (tap.isClickEcho(Date.now())) return;
-  if (isMascot.value && !props.isPreview) {
-    komAgent.togglePopover();
+  if (
+    (isMascot.value || (isWidget.value && props.button.widgetType === 'mascot')) &&
+    !props.isPreview
+  ) {
+    komAgent.wakeAndListen();
     return;
   }
   emit('press', props.button);
@@ -106,35 +164,61 @@ function handleClick() {
 </script>
 
 <template>
+  <!-- Empty slot: invisible on Android Client, subtle dashed frame on PC Editor -->
+  <div
+    v-if="isSlotEmpty"
+    class="w-full h-full min-w-0 min-h-0 rounded-xl transition-colors"
+    :class="
+      isPreview
+        ? 'border border-dashed border-white/10 hover:border-white/25 cursor-pointer'
+        : 'pointer-events-none'
+    "
+    :aria-hidden="!isPreview"
+  />
+
+  <!-- Interactive full-bleed widget (embed/photo) on Android: use <div> so iframe clicks work -->
+  <div
+    v-else-if="isFullBleedWidget && !isPreview"
+    class="relative w-full h-full min-w-0 min-h-0 rounded-xl border border-white/15 overflow-hidden bg-black pointer-events-auto"
+    :style="keycapStyle"
+    @pointerdown.stop
+    @touchstart.stop
+    @mousedown.stop
+  >
+    <DeckWidgets :button="button" :compact="compact" />
+  </div>
+
   <button
+    v-else
     type="button"
     @click="handleClick"
     @pointerdown="onPointerDown"
     @pointerup="onPointerUp"
     @pointercancel="onPointerCancel"
-    class="group relative w-full h-full min-w-0 min-h-0 rounded-xl border border-white/10 flex flex-col items-center justify-center cursor-pointer select-none overflow-hidden transition-all duration-100 ease-out active:scale-95 active:brightness-90"
+    class="group relative w-full h-full min-w-0 min-h-0 rounded-xl border border-white/15 flex flex-col items-center justify-center cursor-pointer select-none overflow-hidden transition-all duration-100 ease-out active:scale-95 active:brightness-125"
     :class="[
-      button.colSpan === 2 ? '' : 'aspect-square',
-      !compact && !isMonitor && !isMascot ? 'gap-1.5 p-2' : 'gap-1 p-1.5',
+      isFullBleedWidget ? 'p-0' : showLabel ? 'gap-1 p-1.5' : 'p-0.5',
     ]"
-    :style="{
-      backgroundColor: isSolidStyle ? accentColor : '#0d0e11',
-      boxShadow:
-        'inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -2px 0 rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.45)',
-    }"
+    :style="keycapStyle"
   >
-    <!-- Subtle LCD top glass reflection -->
+    <!-- Top LCD Glass Highlight -->
     <span
-      class="pointer-events-none absolute inset-x-0 top-0 h-1/2"
-      style="background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 100%)"
+      v-if="!isFullBleedWidget"
+      class="pointer-events-none absolute inset-x-0 top-0 h-[45%]"
+      style="background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 100%)"
     />
 
-    <!-- Mascot Widget -->
-    <template v-if="isMascot">
-      <KomMascot :state="mascotState" :size="compact ? 40 : 48" />
+    <!-- Widget Mode -->
+    <template v-if="isWidget">
+      <DeckWidgets :button="button" :compact="compact" />
+    </template>
+
+    <!-- Legacy Mascot Kind -->
+    <template v-else-if="isMascot">
+      <KomMascot :state="mascotState" :size="compact ? 42 : 52" />
       <span
-        v-if="button.label"
-        class="text-center font-semibold leading-tight px-1 select-none text-zinc-200 truncate max-w-full text-[11px]"
+        v-if="showLabel"
+        class="text-center font-semibold leading-tight px-1 select-none text-zinc-200 truncate max-w-full text-[10.5px]"
       >
         {{ button.label }}
       </span>
@@ -186,78 +270,49 @@ function handleClick() {
         {{ metricValue }}%
       </span>
       <span
+        v-if="showLabel"
         class="text-center leading-tight px-1 select-none font-medium text-zinc-400 truncate max-w-full text-[10px]"
       >
         {{ button.label || 'Monitor' }}
       </span>
     </template>
 
-    <!-- Action Key -->
+    <!-- Action Key (Icon-only by default, 75% icon dominance) -->
     <template v-else>
       <img
         v-if="button.icon?.startsWith('data:')"
         :src="button.icon"
-        class="max-w-full transition-transform duration-150 group-hover:scale-105 pointer-events-none select-none rounded-lg"
-        :class="{
-          'w-full h-full absolute inset-0': button.iconSizing && button.iconSizing !== 'normal',
-          'object-cover': button.iconSizing === 'cover',
-          'object-contain':
-            button.iconSizing === 'contain' || !button.iconSizing || button.iconSizing === 'normal',
-          'object-fill': button.iconSizing === 'fill',
-        }"
-        :style="{
-          width:
-            !button.iconSizing || button.iconSizing === 'normal'
-              ? compact
-                ? '2rem'
-                : '2.35rem'
-              : '100%',
-          height:
-            !button.iconSizing || button.iconSizing === 'normal'
-              ? compact
-                ? '2rem'
-                : '2.35rem'
-              : '100%',
-        }"
+        class="transition-transform duration-150 group-hover:scale-105 pointer-events-none select-none rounded-xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)] object-contain"
+        :class="showLabel ? 'w-[56%] h-[56%]' : 'w-[75%] h-[75%]'"
       />
 
       <div
         v-else-if="isStudioIcon"
-        class="transition-transform duration-150 group-hover:scale-105 shrink-0"
-        :style="{
-          width: compact ? '2rem' : '2.35rem',
-          height: compact ? '2rem' : '2.35rem',
-        }"
+        class="transition-transform duration-150 group-hover:scale-105 shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)] flex items-center justify-center"
+        :class="showLabel ? 'w-[56%] h-[56%]' : 'w-[75%] h-[75%]'"
       >
         <StudioIcon :name="button.icon" />
       </div>
 
-      <Icon
+      <div
         v-else
-        :icon="button.icon || 'lucide:square'"
-        class="transition-transform duration-150 group-hover:scale-105 shrink-0"
-        :style="{
-          color: isSolidStyle ? '#ffffff' : accentColor === '#181a20' || accentColor === '#27272a' ? '#e4e4e7' : accentColor,
-          fontSize: compact ? '1.45rem' : '1.85rem',
-        }"
-      />
+        class="transition-transform duration-150 group-hover:scale-105 shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)] flex items-center justify-center"
+        :class="showLabel ? 'w-[54%] h-[54%]' : 'w-[75%] h-[75%]'"
+      >
+        <Icon
+          :icon="button.icon || 'lucide:zap'"
+          width="100%"
+          height="100%"
+          :style="{
+            color: isSolidStyle ? '#ffffff' : accentColor === '#181a20' || accentColor === '#27272a' ? '#f4f4f5' : '#ffffff',
+          }"
+        />
+      </div>
 
       <span
-        v-if="button.label"
-        class="text-center font-semibold leading-tight px-1 select-none truncate max-w-full"
-        :class="[
-          isSolidStyle ? 'text-white' : 'text-zinc-200',
-          isLongLabel
-            ? compact
-              ? 'text-[9.5px]'
-              : 'text-[10.5px]'
-            : compact
-              ? 'text-[10.5px]'
-              : 'text-[11px]',
-          button.iconSizing && button.iconSizing !== 'normal'
-            ? 'absolute bottom-1.5 inset-x-1 z-10'
-            : '',
-        ]"
+        v-if="showLabel"
+        class="text-center font-semibold leading-tight px-1 select-none truncate max-w-full text-[10.5px]"
+        :class="isSolidStyle ? 'text-white' : 'text-zinc-100'"
       >
         {{ button.label }}
       </span>

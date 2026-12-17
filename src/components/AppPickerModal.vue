@@ -16,6 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void;
   (e: 'select', path: string): void;
+  (e: 'selectApp', app: InstalledApp): void;
 }>();
 
 const apps = ref<InstalledApp[]>([]);
@@ -170,6 +171,7 @@ function loadCacheAndBootstrap() {
 function selectApp(app: InstalledApp) {
   addRecent(app.path);
   emit('select', app.path);
+  emit('selectApp', app);
   close();
 }
 

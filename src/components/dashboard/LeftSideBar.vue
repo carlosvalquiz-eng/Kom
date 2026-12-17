@@ -112,11 +112,10 @@ const updateGridDimensions = (type: 'rows' | 'cols', delta: number) => {
     } else {
       newButtons.push({
         id: `btn_${Date.now()}_${i}`,
-        label: `Botón ${i + 1}`,
-        icon: 'mdi:button',
-        backgroundColor: '#181a20',
+        label: '',
+        icon: '',
+        backgroundColor: '#27272a',
         actionType: 'shortcut',
-        shortcutValue: 'Ctrl+F1',
       });
     }
   }

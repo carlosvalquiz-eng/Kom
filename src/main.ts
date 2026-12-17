@@ -54,7 +54,7 @@ const router = createRouter({
 if (!isClientOnlyBuild) {
   router.beforeEach((to, _from, next) => {
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    if (to.path === '/' && !isMobile) {
+    if (to.path === '/' && !isMobile && to.query.mode !== 'client') {
       next('/dashboard');
     } else {
       next();

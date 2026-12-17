@@ -4,7 +4,15 @@ import { useLayoutStore } from '../stores/layout';
 import GridButton from './GridButton.vue';
 
 import { useSettingsStore } from '../stores/settings';
+import { useKomAgentStore } from '../stores/komAgent';
 import { playClick } from '../lib/clicksound';
+import {
+  GRID_GAP,
+  getEffectiveCols,
+  getEffectiveRows,
+  computeActualRows,
+  computeCellSize,
+} from '../lib/gridLayout';
 import type { DisplayFitMode } from '../stores/settings';
 
 const props = defineProps<{
@@ -13,15 +21,50 @@ const props = defineProps<{
 
 const layoutStore = useLayoutStore();
 const settingsStore = useSettingsStore();
+const komAgent = useKomAgentStore();
 
 const fitMode = computed<DisplayFitMode>(() => settingsStore.displayFitMode);
 const isFullscreen = computed(() => fitMode.value === 'fullscreen');
 const isCover = computed(() => fitMode.value === 'cover');
-// `contain` keeps the existing cap (max-w-2xl) so the deck never explodes on a
-// 4K monitor. `cover`/`fullscreen` let the grid fill the whole viewport.
-const applyContainMaxWidth = computed(() => fitMode.value === 'contain');
 
 const scrollerRef = ref<HTMLElement | null>(null);
+const gridZoneRef = ref<HTMLElement | null>(null);
+const innerWidth = ref(0);
+const innerHeight = ref(0);
+const GAP = GRID_GAP;
+
+const isLandscape = computed(() => innerWidth.value > innerHeight.value);
+
+const effectiveCols = computed(() =>
+  getEffectiveCols(
+    layoutStore.layout.cols || 5,
+    layoutStore.layout.rows || 3,
+    isLandscape.value,
+  ),
+);
+
+const effectiveRows = computed(() =>
+  getEffectiveRows(
+    layoutStore.layout.cols || 5,
+    layoutStore.layout.rows || 3,
+    isLandscape.value,
+  ),
+);
+
+const actualRowsForPage = (buttons: any[]) =>
+  computeActualRows(buttons, effectiveCols.value, effectiveRows.value);
+
+const cellSizeForPage = (buttons: any[]) =>
+  computeCellSize(
+    buttons,
+    effectiveCols.value,
+    effectiveRows.value,
+    innerWidth.value,
+    innerHeight.value,
+    GAP,
+  );
+
+let resizeObserver: ResizeObserver | null = null;
 
 watch(() => props.viewportKey, () => {
   nextTick(() => {
@@ -30,7 +73,7 @@ watch(() => props.viewportKey, () => {
 });
 
 function handlePress(button: Parameters<typeof layoutStore.pressButton>[0]) {
-  if (button.buttonKind === 'monitor') return;
+  if (button.buttonKind === 'monitor' || button.buttonKind === 'widget') return;
 
   if (settingsStore.soundOnClick) {
     playClick();
@@ -42,6 +85,7 @@ function handlePress(button: Parameters<typeof layoutStore.pressButton>[0]) {
     } catch (_) {}
   }
 
+  komAgent.pulse(button.actionType === 'media' ? 'music' : 'happy', 1200);
   layoutStore.pressButton(button);
 }
 
@@ -81,19 +125,38 @@ function onResize() {
 }
 
 onMounted(() => {
-  // clientWidth can be 0 before first layout (mounted under v-if); defer so the
-  // initial scroll lands on currentPageIndex instead of px 0 → page 0.
+  const zone = gridZoneRef.value;
+  if (zone) {
+    const cs = getComputedStyle(zone);
+    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    innerWidth.value = Math.max(0, zone.clientWidth - padX);
+    innerHeight.value = Math.max(0, zone.clientHeight - padY);
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver((entries) => {
+        const rect = entries[0]?.contentRect;
+        if (rect) {
+          innerWidth.value = Math.max(0, rect.width);
+          innerHeight.value = Math.max(0, rect.height);
+        }
+      });
+      resizeObserver.observe(zone);
+    }
+  }
   const el = scrollerRef.value;
-  if (el && el.clientWidth > 0) {
-    scrollToIndex(layoutStore.currentPageIndex);
-  } else {
-    nextTick(() => scrollToIndex(layoutStore.currentPageIndex));
+  if (el) {
+    if (el.clientWidth > 0) {
+      scrollToIndex(layoutStore.currentPageIndex);
+    } else {
+      nextTick(() => scrollToIndex(layoutStore.currentPageIndex));
+    }
   }
   window.addEventListener('resize', onResize);
 });
 
 onUnmounted(() => {
   window.removeEventListener('resize', onResize);
+  resizeObserver?.disconnect();
   if (rafId) cancelAnimationFrame(rafId);
 });
 
@@ -129,38 +192,12 @@ watch(fitMode, () => {
 </script>
 
 <template>
-  <div
-    class="w-full flex-1 flex flex-col items-center justify-center min-h-0 min-w-0 select-none"
-    :class="[
-      isFullscreen
-        ? 'p-0 sm:p-0'
-        : isCover
-          ? 'p-2 sm:p-3'
-          : 'p-4 sm:p-0 sm:pt-4',
-    ]"
-  >
-    <!-- Stream Deck Cyberpunk Shell -->
+  <div class="w-full h-full flex flex-col min-h-0 min-w-0 select-none overflow-hidden">
+      <!-- Inner Grid Zone (measured by ResizeObserver) -->
     <div
-      class="cyber-shell relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
-      :class="{
-        'max-w-2xl': applyContainMaxWidth,
-        'shell--fullscreen': isFullscreen,
-        'theme-genshin-shell': layoutStore.layout.theme === 'genshin-01'
-      }"
+      ref="gridZoneRef"
+      class="w-full h-full p-2 flex items-center justify-center overflow-hidden"
     >
-      <!-- Scanline overlay (hidden in fullscreen) -->
-      <div
-        v-if="!isFullscreen"
-        class="scanline absolute inset-0 pointer-events-none opacity-[0.04]"
-      />
-
-      <!-- Subtle animated grid bg (hidden in fullscreen) -->
-      <div
-        v-if="!isFullscreen"
-        class="absolute inset-0 pointer-events-none opacity-[0.03] bg-grid-dot"
-      />
-
-      <!-- Native scroll-snap viewport (no JS carousel engine) -->
       <div
         ref="scrollerRef"
         class="scroller w-full h-full overflow-x-auto overflow-y-hidden relative z-10"
@@ -173,60 +210,36 @@ watch(fitMode, () => {
           <div
             v-for="page in (layoutStore.layout.pages || [])"
             :key="page.id"
-            class="snap-page flex-none w-full h-full"
-            :class="[
-              isFullscreen
-                ? 'p-2 sm:p-3'
-                : isCover
-                  ? 'p-3 sm:p-4'
-                  : 'p-5 sm:p-6',
-            ]"
+            class="snap-page flex-none w-full h-full flex items-center justify-center"
           >
             <div
-              class="grid w-full h-full max-w-full max-h-full items-stretch justify-items-stretch min-h-0 min-w-0"
-              :class="[
-                isFullscreen ? 'gap-1.5 sm:gap-2' : isCover ? 'gap-2 sm:gap-3' : 'gap-3 sm:gap-4',
-              ]"
+              class="grid w-full h-full place-content-center items-stretch justify-items-stretch min-h-0 min-w-0"
               :style="{
-                gridTemplateColumns: `repeat(${layoutStore.layout.cols}, minmax(0, 1fr))`,
-                gridTemplateRows: `repeat(${layoutStore.layout.rows}, minmax(0, 1fr))`,
+                gap: `${GAP}px`,
+                gridTemplateColumns: `repeat(${effectiveCols}, ${cellSizeForPage(page.buttons)}px)`,
+                gridTemplateRows: `repeat(${actualRowsForPage(page.buttons)}, ${cellSizeForPage(page.buttons)}px)`,
+                gridAutoRows: `${cellSizeForPage(page.buttons)}px`,
+                gridAutoFlow: 'dense',
               }"
             >
-              <GridButton
+              <div
                 v-for="btn in page.buttons"
                 :key="btn.id"
-                :button="btn"
-                :compact="isFullscreen || isCover"
-                :style="{ gridColumn: btn.colSpan === 2 ? 'span 2 / span 2' : 'span 1 / span 1' }"
-                @press="handlePress"
-              />
+                class="relative w-full h-full overflow-hidden min-w-0 min-h-0"
+                :style="{
+                  gridColumn: `span ${Math.min(btn.colSpan ?? 1, effectiveCols)} / span ${Math.min(btn.colSpan ?? 1, effectiveCols)}`,
+                  gridRow: `span ${btn.rowSpan ?? 1} / span ${btn.rowSpan ?? 1}`,
+                }"
+              >
+                <GridButton
+                  :button="btn"
+                  :compact="isFullscreen || isCover"
+                  @press="handlePress"
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Neon Dots Pagination (compact + offset for fullscreen bottom safe-area) -->
-      <div
-        v-if="layoutStore.layout.pages && layoutStore.layout.pages.length > 1"
-        class="absolute left-0 right-0 z-30 flex items-center justify-center gap-2 pointer-events-auto"
-        :class="[
-          isFullscreen
-            ? 'bottom-1 pb-[env(safe-area-inset-bottom)]'
-            : 'bottom-3',
-        ]"
-      >
-        <button
-          v-for="(_, idx) in layoutStore.layout.pages"
-          :key="idx"
-          class="w-2.5 h-2.5 rounded-full transition-all duration-300 focus:outline-none border"
-          :style="{
-            backgroundColor: layoutStore.currentPageIndex === idx ? 'var(--theme-accent, #06b6d4)' : 'transparent',
-            borderColor: 'var(--theme-accent, #06b6d4)',
-            boxShadow: layoutStore.currentPageIndex === idx ? '0 0 8px var(--theme-accent, #06b6d4)' : 'none',
-            opacity: layoutStore.currentPageIndex === idx ? '1' : '0.4'
-          }"
-          @click="layoutStore.setPage(idx)"
-        />
       </div>
     </div>
   </div>

@@ -25,7 +25,6 @@ import ButtonInspector from '../components/dashboard/ButtonInspector.vue';
 import ModalSettings from '../components/dashboard/ModalSettings.vue';
 import ErrorToast from '../components/dashboard/ErrorToast.vue';
 import QrZoomModal from '../components/dashboard/QrZoomModal.vue';
-import KomChatPopover from '../components/KomChatPopover.vue';
 import type { KomMascotState } from '../components/KomMascot.vue';
 import { useKomAgentStore } from '../stores/komAgent';
 
@@ -281,6 +280,47 @@ const zoomModalCopyHint = ref('');
 
 const dismissToast = () => {
   layoutStore.lastToast = null;
+};
+
+const handleAppSelected = (app: { name: string; path: string; icon?: string }) => {
+  if (!selectedButton.value) return;
+  selectedButton.value.appPath = app.path;
+  if (!selectedButton.value.label || selectedButton.value.label.startsWith('Botón ')) {
+    selectedButton.value.label = app.name;
+  }
+  if (app.icon) {
+    selectedButton.value.icon = app.icon;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 16;
+        const ctx = c.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const data = ctx.getImageData(0, 0, 16, 16).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] > 128 && data[i] + data[i + 1] + data[i + 2] > 60) {
+              r += data[i];
+              g += data[i + 1];
+              b += data[i + 2];
+              count++;
+            }
+          }
+          if (count > 0 && selectedButton.value) {
+            const toHex = (n: number) => Math.round(n / count).toString(16).padStart(2, '0');
+            selectedButton.value.backgroundColor = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+          }
+        }
+      } catch (_) {}
+      layoutStore.updateLayout({ ...layoutStore.layout });
+    };
+    img.src = app.icon;
+  } else {
+    layoutStore.updateLayout({ ...layoutStore.layout });
+  }
 };
 
 const mascotPulse = ref<KomMascotState | null>(null);
@@ -926,6 +966,12 @@ const handleClipboardShortcuts = (e: KeyboardEvent) => {
     return;
   }
 
+  if (e.key === 'Delete' && selectedButton.value && !settingsOpen.value && !appPickerOpen.value) {
+    e.preventDefault();
+    layoutStore.clearButton(selectedButton.value.id);
+    return;
+  }
+
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
     if (selectedButton.value) {
       e.preventDefault();
@@ -1131,11 +1177,14 @@ onMounted(async () => {
     } else {
       const fallback = {
         wsPort: serverPort.value,
-        webEnabled: false,
+        webEnabled: true,
         webPort: 8090,
         loopbackOnly: false,
       };
+      serverIp.value = '192.168.18.5';
+      pairingToken.value = 'preview-kom';
       wsReady.value = true;
+      webReady.value = true;
       runningWsPort.value = serverPort.value;
       savedServerConfig.value = fallback;
       serverConfigDraft.value = toServerConfigDraft(fallback);
@@ -1200,9 +1249,6 @@ onUnmounted(() => {
       @dismiss="dismissToast"
       @scroll-to-accessibility="scrollToAccessibilityRecovery"
     />
-
-    <!-- Floating KOM AI & Voice Panel -->
-    <KomChatPopover />
 
     <!-- 1. Top Bar -->
     <TopNavHudHeader
@@ -1387,17 +1433,7 @@ onUnmounted(() => {
     </transition>
 
     <!-- App Picker Modal -->
-    <AppPickerModal
-      v-model="appPickerOpen"
-      @select="
-        path => {
-          if (selectedButton) {
-            selectedButton.appPath = path;
-            layoutStore.updateLayout({ ...layoutStore.layout });
-          }
-        }
-      "
-    />
+    <AppPickerModal v-model="appPickerOpen" @select-app="handleAppSelected" />
 
     <!-- Guide Center Modal -->
     <GuideCenterModal

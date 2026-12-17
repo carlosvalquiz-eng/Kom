@@ -20,16 +20,28 @@ const VI_TO_ES_LABELS: Record<string, string> = {
 };
 
 const backfillButton = (b: any): ButtonConfig => {
-  if (b.emoji && !b.icon) b.icon = 'mdi:button';
+  if (b.emoji && !b.icon) b.icon = 'lucide:sparkles';
+  const labelTrimmed = typeof b.label === 'string' ? b.label.trim() : '';
+  const isDefaultPlaceholderLabel =
+    !labelTrimmed || /^(Botón|Button|Nút)\s+\d+$/i.test(labelTrimmed);
+  if (
+    (b.icon === 'mdi:button' ||
+      b.icon === 'mdi:button-pointer' ||
+      b.icon === 'lucide:zap' ||
+      b.icon === 'lucide:plus') &&
+    isDefaultPlaceholderLabel
+  ) {
+    b.icon = '';
+    b.label = '';
+  }
   b.buttonKind = b.buttonKind ?? 'action';
-  if (typeof b.label === 'string') {
-    const trimmed = b.label.trim();
-    if (VI_TO_ES_LABELS[trimmed]) {
-      b.label = VI_TO_ES_LABELS[trimmed];
-    } else if (/^Trang\s+\d+$/i.test(trimmed)) {
-      b.label = trimmed.replace(/^Trang/i, 'Página');
-    } else if (/^Nút\s+\d+$/i.test(trimmed)) {
-      b.label = trimmed.replace(/^Nút/i, 'Botón');
+  if (labelTrimmed) {
+    if (VI_TO_ES_LABELS[labelTrimmed]) {
+      b.label = VI_TO_ES_LABELS[labelTrimmed];
+    } else if (/^Trang\s+\d+$/i.test(labelTrimmed)) {
+      b.label = labelTrimmed.replace(/^Trang/i, 'Página');
+    } else if (/^Nút\s+\d+$/i.test(labelTrimmed)) {
+      b.label = labelTrimmed.replace(/^Nút/i, 'Botón');
     }
   }
   return b as ButtonConfig;
@@ -54,11 +66,28 @@ const sanitizeIcon = (iconStr: any): string => {
 
 const sanitizeButton = (b: any, i: number): ButtonConfig => ({
   id: typeof b?.id === 'string' && b.id ? b.id : `btn_${Date.now()}_${i}`,
-  label: typeof b?.label === 'string' ? b.label : `Button ${i + 1}`,
+  label: typeof b?.label === 'string' ? b.label : `Botón ${i + 1}`,
+  showLabel: b?.showLabel === true,
   icon: sanitizeIcon(b?.icon),
-  backgroundColor: typeof b?.backgroundColor === 'string' ? b.backgroundColor : '#1e293b',
+  backgroundColor: typeof b?.backgroundColor === 'string' ? b.backgroundColor : '#3b82f6',
   actionType: VALID_ACTIONS.has(b?.actionType) ? b.actionType : 'shortcut',
-  buttonKind: b?.buttonKind === 'monitor' ? 'monitor' : b?.buttonKind === 'mascot' ? 'mascot' : 'action',
+  buttonKind: ['monitor', 'mascot', 'widget'].includes(b?.buttonKind) ? b.buttonKind : 'action',
+  widgetType: [
+    'clock',
+    'weather',
+    'clock_weather',
+    'sys_stats',
+    'social',
+    'calendar',
+    'gmail',
+    'notes',
+    'mascot',
+    'photo',
+    'embed',
+  ].includes(b?.widgetType)
+    ? b.widgetType
+    : undefined,
+  widgetConfig: b?.widgetConfig && typeof b.widgetConfig === 'object' ? b.widgetConfig : undefined,
   buttonStyle: b?.buttonStyle === 'solid' ? 'solid' : 'elgato',
   monitorConfig:
     b?.buttonKind === 'monitor' && b?.monitorConfig
@@ -75,7 +104,8 @@ const sanitizeButton = (b: any, i: number): ButtonConfig => ({
   commandValue: typeof b?.commandValue === 'string' ? b.commandValue : undefined,
   linkUrl: sanitizeLinkUrl(b?.linkUrl),
   iconSizing: ['normal', 'cover', 'contain', 'fill'].includes(b?.iconSizing) ? b.iconSizing : undefined,
-  colSpan: b?.colSpan === 2 ? 2 : 1,
+  colSpan: b?.colSpan === 2 ? 2 : b?.colSpan === 3 ? 3 : 1,
+  rowSpan: b?.rowSpan === 2 ? 2 : 1,
   genshinFrame: [1, 2, 3, 4].includes(b?.genshinFrame) ? b.genshinFrame : undefined,
 });
 
@@ -209,11 +239,10 @@ const defaultLayout = (): Layout => {
 
 const createEmptyButton = (pageId: string, index: number): ButtonConfig => ({
   id: `btn_${Date.now()}_${pageId}_${index}`,
-  label: `Botón ${index + 1}`,
-  icon: 'mdi:button',
-  backgroundColor: '#181a20',
+  label: '',
+  icon: '',
+  backgroundColor: '#27272a',
   actionType: 'shortcut',
-  shortcutValue: 'Ctrl+F1',
 });
 
 let wsListenerAttached = false;
@@ -357,6 +386,50 @@ export const useLayoutStore = defineStore('layout', () => {
       layout.value.buttons.splice(0, layout.value.buttons.length, ...layout.value.pages[0].buttons);
     }
 
+    updateLayout({ ...layout.value });
+  };
+
+  const swapButtons = (fromIndex: number, toIndex: number) => {
+    const page = currentPage.value;
+    if (!page) return;
+    const len = page.buttons.length;
+    if (fromIndex === toIndex || fromIndex < 0 || fromIndex >= len || toIndex < 0 || toIndex >= len) {
+      return;
+    }
+    const buttons = [...page.buttons];
+    const temp = buttons[fromIndex];
+    buttons[fromIndex] = buttons[toIndex];
+    buttons[toIndex] = temp;
+    page.buttons.splice(0, page.buttons.length, ...buttons);
+    updateLayout({ ...layout.value });
+  };
+
+  const moveButtonStep = (id: string, delta: -1 | 1) => {
+    const page = currentPage.value;
+    if (!page) return;
+    const idx = page.buttons.findIndex((b) => b.id === id);
+    if (idx === -1) return;
+    const target = idx + delta;
+    if (target < 0 || target >= page.buttons.length) return;
+    swapButtons(idx, target);
+  };
+
+  const clearButton = (id: string) => {
+    const page = currentPage.value;
+    if (!page) return;
+    const idx = page.buttons.findIndex((b) => b.id === id);
+    if (idx === -1) return;
+    page.buttons[idx] = {
+      id,
+      label: '',
+      showLabel: false,
+      icon: '',
+      backgroundColor: '#27272a',
+      actionType: 'shortcut',
+      buttonKind: 'action',
+      colSpan: 1,
+      rowSpan: 1,
+    };
     updateLayout({ ...layout.value });
   };
 
@@ -560,6 +633,9 @@ export const useLayoutStore = defineStore('layout', () => {
     resizeGrid,
     broadcastSync,
     reorderButtons,
+    swapButtons,
+    moveButtonStep,
+    clearButton,
     pressButton,
     addPage,
     removePage,

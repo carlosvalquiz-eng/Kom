@@ -80,11 +80,22 @@ const emit = defineEmits<{
     <div class="flex items-center gap-3 min-w-0">
       <button
         type="button"
-        class="p-0.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-        title="Hablar con KOM"
-        @click="komAgent.togglePopover()"
+        class="relative p-0.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+        title="Escuchar con KOM"
+        @click="komAgent.wakeAndListen()"
       >
         <KomMascot :state="komAgent.state !== 'idle' ? komAgent.state : (mascotState || 'idle')" :size="38" />
+        <span
+          v-if="komAgent.wakeWordEnabled"
+          class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[#181A20] border border-white/15 flex items-center justify-center"
+          :title="komAgent.isListening ? 'Escucha activa' : 'Micrófono en espera'"
+        >
+          <Icon
+            icon="lucide:mic"
+            class="text-[8px]"
+            :class="komAgent.isListening ? 'text-emerald-400 animate-pulse' : 'text-zinc-400'"
+          />
+        </span>
       </button>
       <div class="flex flex-col leading-tight truncate">
         <span class="text-sm font-extrabold tracking-tight text-white truncate">

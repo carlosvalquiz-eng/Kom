@@ -5,11 +5,12 @@ import { Icon } from '@iconify/vue';
 import type { ThemeName } from '../../lib/themes';
 import { i18n, setLocale, type SupportedLocale } from '../../i18n';
 import {
-  getGroqApiKey,
-  setGroqApiKey,
-  getKomAiModel,
-  setKomAiModel,
-  type KomAiModel,
+  getApiPool,
+  saveApiPool,
+  testApiEntry,
+  DEFAULT_MODELS,
+  type KomApiKeyEntry,
+  type KomAiProvider,
 } from '../../lib/komAi';
 import {
   getSpanishVoices,
@@ -73,8 +74,15 @@ const emit = defineEmits<{
 
 const activeTab = ref<SettingsTabId>('general');
 const komAgent = useKomAgentStore();
-const groqKeyDraft = ref(getGroqApiKey());
-const komModel = ref<KomAiModel>(getKomAiModel());
+const apiPool = ref<KomApiKeyEntry[]>(getApiPool());
+const newProvider = ref<KomAiProvider>('groq');
+const newLabel = ref('');
+const newApiKey = ref('');
+const newModel = ref(DEFAULT_MODELS.groq);
+const batchImportOpen = ref(false);
+const batchText = ref('');
+const testStatus = ref<Record<string, string>>({});
+
 const spanishVoices = ref<SpeechSynthesisVoice[]>([]);
 const selectedVoiceUri = ref(getSelectedVoiceUri());
 
@@ -89,12 +97,67 @@ onMounted(() => {
   }
 });
 
-const saveGroqKey = () => {
-  setGroqApiKey(groqKeyDraft.value);
+const onNewProviderChange = () => {
+  newModel.value = DEFAULT_MODELS[newProvider.value];
 };
 
-const onModelChange = () => {
-  setKomAiModel(komModel.value);
+const addApiKeyToPool = () => {
+  if (newProvider.value !== 'ollama' && !newApiKey.value.trim()) return;
+  apiPool.value.push({
+    id: `key_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    label: newLabel.value.trim() || `${newProvider.value.toUpperCase()} #${apiPool.value.length + 1}`,
+    provider: newProvider.value,
+    apiKey: newApiKey.value.trim(),
+    model: newModel.value.trim() || DEFAULT_MODELS[newProvider.value],
+    enabled: true,
+  });
+  saveApiPool(apiPool.value);
+  newLabel.value = '';
+  newApiKey.value = '';
+};
+
+const importBatchKeys = () => {
+  const lines = batchText.value
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return;
+  lines.forEach((key, idx) => {
+    apiPool.value.push({
+      id: `key_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+      label: `${newProvider.value.toUpperCase()} Lote ${apiPool.value.length + 1}`,
+      provider: newProvider.value,
+      apiKey: key,
+      model: DEFAULT_MODELS[newProvider.value],
+      enabled: true,
+    });
+  });
+  saveApiPool(apiPool.value);
+  batchText.value = '';
+  batchImportOpen.value = false;
+};
+
+const togglePoolEntry = (idx: number) => {
+  apiPool.value[idx].enabled = !apiPool.value[idx].enabled;
+  saveApiPool(apiPool.value);
+};
+
+const removePoolEntry = (idx: number) => {
+  apiPool.value.splice(idx, 1);
+  saveApiPool(apiPool.value);
+};
+
+const runEntryTest = async (entry: KomApiKeyEntry) => {
+  testStatus.value[entry.id] = 'Probando...';
+  try {
+    await testApiEntry(entry);
+    testStatus.value[entry.id] = 'OK';
+  } catch (err: any) {
+    testStatus.value[entry.id] = err?.message || 'Error';
+  }
+  setTimeout(() => {
+    delete testStatus.value[entry.id];
+  }, 3500);
 };
 
 const onVoiceChange = () => {
@@ -365,13 +428,13 @@ const { t } = useI18n({
               </div>
             </div>
 
-            <!-- Agente KOM (IA y Voz) -->
+            <!-- Agente KOM (Pool Multi-API y Voz) -->
             <div class="p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10 flex flex-col gap-3">
               <div class="flex items-center justify-between">
                 <div>
-                  <h3 class="text-xs font-semibold text-white">Agente KOM (IA y Voz)</h3>
+                  <h3 class="text-xs font-semibold text-white">Agente KOM (Pool Multi-API y Voz)</h3>
                   <p class="text-[11px] text-zinc-400 mt-0.5">
-                    Conecta con Groq gratis y configura la voz nativa en español.
+                    Rotación automática en caso de error 429 o límite de cuota.
                   </p>
                 </div>
                 <button
@@ -388,61 +451,162 @@ const { t } = useI18n({
                 </button>
               </div>
 
-              <div class="flex flex-col gap-1.5">
-                <div class="flex items-center justify-between">
-                  <label class="text-[11px] font-medium text-zinc-300">Groq API Key</label>
-                  <button
-                    type="button"
-                    class="text-[10px] text-blue-400 hover:underline cursor-pointer"
-                    @click="emit('openExternalLink', 'https://console.groq.com/keys')"
-                  >
-                    Obtener clave gratis en console.groq.com/keys
-                  </button>
-                </div>
+              <!-- Add Single Key -->
+              <div class="grid grid-cols-12 gap-1.5">
+                <select
+                  v-model="newProvider"
+                  class="cyber-select col-span-3 px-2 py-1.5 text-[11px]"
+                  @change="onNewProviderChange"
+                >
+                  <option value="groq">Groq</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="gemini">Gemini</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="ollama">Ollama Local</option>
+                </select>
                 <input
-                  v-model="groqKeyDraft"
-                  type="password"
-                  placeholder="gsk_..."
-                  class="w-full px-3 py-2 rounded-xl bg-[#181A20] border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-blue-500/60"
-                  @input="saveGroqKey"
+                  v-model="newLabel"
+                  type="text"
+                  placeholder="Etiqueta"
+                  class="col-span-3 px-2.5 py-1.5 rounded-xl bg-[#181A20] border border-white/10 text-[11px] text-white"
                 />
+                <input
+                  v-model="newApiKey"
+                  type="password"
+                  :disabled="newProvider === 'ollama'"
+                  :placeholder="newProvider === 'ollama' ? 'Local' : 'API Key'"
+                  class="col-span-4 px-2.5 py-1.5 rounded-xl bg-[#181A20] border border-white/10 text-[11px] font-mono text-white disabled:opacity-40"
+                />
+                <button
+                  type="button"
+                  class="col-span-2 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-[11px] font-semibold text-white cursor-pointer"
+                  @click="addApiKeyToPool"
+                >
+                  Agregar
+                </button>
               </div>
 
-              <div class="grid grid-cols-2 gap-2.5">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[11px] font-medium text-zinc-400">Modelo IA</label>
-                  <select
-                    v-model="komModel"
-                    class="cyber-select px-3 py-1.5 text-xs"
-                    @change="onModelChange"
-                  >
-                    <option value="llama-3.1-8b-instant">Llama 3.1 8B (Rápido)</option>
-                    <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Versátil)</option>
-                  </select>
-                </div>
+              <!-- Batch Import Toggle -->
+              <div class="flex items-center justify-between text-[11px]">
+                <button
+                  type="button"
+                  class="text-blue-400 hover:underline cursor-pointer"
+                  @click="batchImportOpen = !batchImportOpen"
+                >
+                  {{ batchImportOpen ? 'Ocultar importación en lote' : 'Importar / pegar múltiples keys en lote' }}
+                </button>
+                <span class="text-zinc-500 font-mono">{{ apiPool.length }} en pool</span>
+              </div>
 
-                <div class="flex flex-col gap-1">
-                  <label class="text-[11px] font-medium text-zinc-400">Voz en español</label>
-                  <div class="flex items-center gap-1.5">
-                    <select
-                      v-model="selectedVoiceUri"
-                      class="cyber-select flex-1 min-w-0 px-2.5 py-1.5 text-xs"
-                      @change="onVoiceChange"
+              <div v-if="batchImportOpen" class="flex flex-col gap-1.5">
+                <textarea
+                  v-model="batchText"
+                  rows="3"
+                  placeholder="Pega una API Key por línea (se agregarán al proveedor seleccionado arriba)..."
+                  class="w-full px-3 py-2 rounded-xl bg-[#181A20] border border-white/10 text-[11px] font-mono text-white"
+                />
+                <button
+                  type="button"
+                  class="self-end px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white cursor-pointer"
+                  @click="importBatchKeys"
+                >
+                  Importar lote
+                </button>
+              </div>
+
+              <!-- Pool List -->
+              <div v-if="apiPool.length > 0" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto cyber-scroll">
+                <div
+                  v-for="(entry, idx) in apiPool"
+                  :key="entry.id"
+                  class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#181A20] border border-white/10 text-[11px]"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span
+                      class="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-bold uppercase text-zinc-200 shrink-0"
                     >
-                      <option value="">Automática (es)</option>
-                      <option v-for="v in spanishVoices" :key="v.voiceURI" :value="v.voiceURI">
-                        {{ v.name }} ({{ v.lang }})
-                      </option>
-                    </select>
+                      {{ entry.provider }}
+                    </span>
+                    <span class="font-medium text-zinc-200 truncate">{{ entry.label }}</span>
+                    <span v-if="testStatus[entry.id]" class="text-[10px] text-amber-300 shrink-0">
+                      {{ testStatus[entry.id] }}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
-                      @click="testKomVoice"
+                      class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] text-zinc-300 cursor-pointer"
+                      @click="runEntryTest(entry)"
                     >
-                      Probar voz
+                      Probar
+                    </button>
+                    <button
+                      type="button"
+                      class="px-2 py-0.5 rounded-lg text-[10px] font-semibold cursor-pointer"
+                      :class="entry.enabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/5 text-zinc-500'"
+                      @click="togglePoolEntry(idx)"
+                    >
+                      {{ entry.enabled ? 'Activa' : 'Pausada' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-300 cursor-pointer"
+                      @click="removePoolEntry(idx)"
+                    >
+                      <Icon icon="lucide:trash-2" class="text-xs" />
                     </button>
                   </div>
                 </div>
+              </div>
+
+              <!-- Wake Word Continuous Listening -->
+              <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+                <div>
+                  <span class="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+                    <Icon
+                      icon="lucide:mic"
+                      class="text-xs"
+                      :class="komAgent.isListening ? 'text-emerald-400 animate-pulse' : 'text-zinc-400'"
+                    />
+                    Escucha activa (Di "KOM" para despertar)
+                  </span>
+                  <p class="text-[10px] text-zinc-500 mt-0.5">
+                    Usa SpeechRecognition nativo en español sin librerías extra.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors shrink-0"
+                  :class="
+                    komAgent.wakeWordEnabled
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                      : 'bg-white/5 border-white/10 text-zinc-300'
+                  "
+                  @click="komAgent.setWakeWord(!komAgent.wakeWordEnabled)"
+                >
+                  {{ komAgent.wakeWordEnabled ? 'Activa' : 'Desactivada' }}
+                </button>
+              </div>
+
+              <!-- Spanish Voice Selector -->
+              <div class="flex items-center gap-2 pt-1 border-t border-white/10">
+                <select
+                  v-model="selectedVoiceUri"
+                  class="cyber-select flex-1 min-w-0 px-2.5 py-1.5 text-xs"
+                  @change="onVoiceChange"
+                >
+                  <option value="">Voz automática (es)</option>
+                  <option v-for="v in spanishVoices" :key="v.voiceURI" :value="v.voiceURI">
+                    {{ v.name }} ({{ v.lang }})
+                  </option>
+                </select>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
+                  @click="testKomVoice"
+                >
+                  Probar voz
+                </button>
               </div>
             </div>
           </template>

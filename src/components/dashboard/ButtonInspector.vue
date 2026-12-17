@@ -2,7 +2,7 @@
 import { ref, watch, computed, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLayoutStore } from '../../stores/layout';
-import type { ActionType } from '../../types';
+import type { ActionType, WidgetType } from '../../types';
 import { Icon } from '@iconify/vue';
 import { normalizeHex } from '../../lib/color';
 import Input from '../ui/Input.vue';
@@ -34,36 +34,60 @@ const { t } = useI18n({
     es: {
       inspector: {
         title: 'Inspector de tecla',
-        emptyHint: 'Selecciona una tecla del hardware KOM en el centro para editar su etiqueta, ícono, estilo y acción.',
+        emptyHint: 'Selecciona una tecla del hardware KOM en el centro para editar su ícono, tamaño, estilo y acción.',
         test: 'Probar',
+        delete: 'Eliminar',
+        moveBack: 'Mover atrás',
+        moveForward: 'Mover adelante',
         copy: 'Copiar',
         paste: 'Pegar',
         dup: 'Duplicar',
         label: 'Etiqueta',
         labelPlaceholder: 'Nombre de la tecla',
-        cellSize: 'Tamaño',
+        showLabel: 'Mostrar texto',
+        bentoSize: 'Tamaño Bento',
         keyStyle: 'Estilo de tecla',
-        styleElgato: 'Elgato (Negro + Color)',
-        styleSolid: 'Touch Portal (Sólido)',
-        colorPalette: 'Color',
+        styleElgato: 'Retroiluminado',
+        styleSolid: 'Sólido',
         hexPlaceholder: '#3b82f6',
-        tabApps: 'Apps y Estudio',
+        tabApps: 'Apps y Marcas',
         tabSystem: 'Sistema',
-        tabCustom: 'Imagen Propia',
-        upload: 'Subir PNG / JPG',
-        uploadHint: 'Sube un ícono cuadrado PNG o JPG desde tu equipo (se ajusta a 96×96 px).',
+        tabCustom: 'Imagen',
+        iconifyPlaceholder: 'Buscar miles de logos (Spotify, Twitch, Notion...)',
+        iconifySearching: 'Buscando en Iconify...',
+        upload: 'Subir PNG / JPG / GIF',
+        uploadHint: 'Sube un ícono o GIF desde tu equipo.',
         modeAction: 'Acción',
-        modeMonitor: 'Monitor PC',
-        modeMascot: 'Mascota KOM',
+        modeMonitor: 'Monitor',
+        modeWidget: 'Widget',
         metricLabel: 'Métrica en vivo',
         metricCpu: 'Uso de CPU (%)',
         metricRam: 'Uso de RAM (%)',
-        mascotHint: 'Muestra a KOM reaccionando en vivo al estado del servidor y acciones.',
+        widgetTypeLabel: 'Tipo de Widget',
+        widgetClock: 'Reloj',
+        widgetWeather: 'Clima',
+        widgetClockWeather: 'Reloj + Clima',
+        widgetSysStats: 'CPU / RAM',
+        widgetSocial: 'Redes',
+        widgetCalendar: 'Calendario',
+        widgetGmail: 'Gmail',
+        widgetNotes: 'Notas',
+        widgetMascot: 'Mascota KOM',
+        widgetPhoto: 'Foto / GIF',
+        widgetEmbed: 'Web / Video',
+        cityLabel: 'Ciudad (Open-Meteo)',
+        showSeconds: 'Mostrar segundos',
+        imageUrlLabel: 'URL de imagen o GIF (o sube abajo)',
+        embedUrlLabel: 'URL de YouTube, Twitch o web embebible',
+        calendarIcsLabel: 'URL secreta iCal (.ics) de Google Calendar (opcional)',
+        gmailEndpointLabel: 'Endpoint / Webhook de Gmail (opcional)',
+        notesLabel: 'Recordatorios (uno por línea)',
+        mascotAutoHint: 'KOM reacciona automáticamente por voz, IA e inactividad.',
         tabShortcut: 'Atajo',
-        tabMedia: 'Multimedia',
+        tabMedia: 'Media',
         tabApp: 'App / .bat',
-        tabCommand: 'Comando',
-        tabLink: 'Enlace',
+        tabCommand: 'Cmd',
+        tabLink: 'Link',
       },
       shortcut: {
         label: 'Combinación de teclas',
@@ -84,9 +108,9 @@ const { t } = useI18n({
         prev: 'Pista anterior',
       },
       app: {
-        label: 'Ruta de aplicación o script (.exe / .bat)',
+        label: 'Ruta de programa o script (.exe / .bat)',
         placeholder: 'Ej. C:\\Tools\\Organize\\ordenar_descargas.bat',
-        browse: 'Explorar apps instaladas',
+        browse: 'Elegir programa de mi PC',
       },
       command: {
         label: 'Comando de consola',
@@ -107,8 +131,7 @@ const { t } = useI18n({
       toast: {
         duplicated: 'Tecla duplicada en el primer espacio vacío.',
         noEmptySlots: 'No quedan espacios vacíos en esta página.',
-        pngJpgOnly: 'Selecciona una imagen PNG o JPG.',
-        imageCompressedWarning: 'Imagen comprimida (supera 20 KB).',
+        pngJpgOnly: 'Selecciona una imagen PNG, JPG o GIF.',
         shortcutResolved: 'Acceso directo resuelto',
         shortcutReadFailed: 'No se pudo leer el acceso directo',
       },
@@ -116,35 +139,50 @@ const { t } = useI18n({
     en: {
       inspector: {
         title: 'Key Inspector',
-        emptyHint: 'Select a key on the KOM hardware canvas to edit its label, icon, style, and action.',
+        emptyHint: 'Select a key on the KOM canvas to edit its icon, size, style, and action.',
         test: 'Test',
+        delete: 'Delete',
+        moveBack: 'Move back',
+        moveForward: 'Move forward',
         copy: 'Copy',
         paste: 'Paste',
         dup: 'Duplicate',
         label: 'Label',
         labelPlaceholder: 'Key label',
-        cellSize: 'Size',
+        showLabel: 'Show text',
+        bentoSize: 'Bento Size',
         keyStyle: 'Key Style',
-        styleElgato: 'Elgato (Black + Accent)',
-        styleSolid: 'Touch Portal (Solid)',
-        colorPalette: 'Color',
+        styleElgato: 'Backlit LCD',
+        styleSolid: 'Solid',
         hexPlaceholder: '#3b82f6',
-        tabApps: 'Apps & Studio',
+        tabApps: 'Apps & Brands',
         tabSystem: 'System',
-        tabCustom: 'Custom Image',
-        upload: 'Upload PNG / JPG',
-        uploadHint: 'Upload a square PNG or JPG icon (resized to 96×96 px).',
+        tabCustom: 'Image',
+        iconifyPlaceholder: 'Search thousands of icons (Spotify, Twitch, Notion...)',
+        iconifySearching: 'Searching Iconify...',
+        upload: 'Upload PNG / JPG / GIF',
+        uploadHint: 'Upload an icon or GIF from your computer.',
         modeAction: 'Action',
-        modeMonitor: 'PC Monitor',
-        modeMascot: 'KOM Mascot',
+        modeMonitor: 'Monitor',
+        modeWidget: 'Widget',
         metricLabel: 'Live Metric',
         metricCpu: 'CPU Usage (%)',
         metricRam: 'RAM Usage (%)',
-        mascotHint: 'Shows KOM reacting live to server status and actions.',
+        widgetTypeLabel: 'Widget Type',
+        widgetClock: 'Clock & Date',
+        widgetWeather: 'Weather',
+        widgetMascot: 'KOM Mascot',
+        widgetPhoto: 'Photo / GIF',
+        widgetEmbed: 'Mini Player / Embed',
+        cityLabel: 'City (Open-Meteo)',
+        showSeconds: 'Show seconds',
+        imageUrlLabel: 'Image or GIF URL (or upload below)',
+        embedUrlLabel: 'YouTube, Twitch or embeddable URL',
+        testGesturesTitle: 'Test KOM gestures',
         tabShortcut: 'Shortcut',
         tabMedia: 'Media',
         tabApp: 'App / .bat',
-        tabCommand: 'Command',
+        tabCommand: 'Cmd',
         tabLink: 'Link',
       },
       shortcut: {
@@ -168,7 +206,7 @@ const { t } = useI18n({
       app: {
         label: 'Application or script path (.exe / .bat)',
         placeholder: 'e.g. C:\\Tools\\Organize\\ordenar_descargas.bat',
-        browse: 'Browse installed apps',
+        browse: 'Choose program from PC',
       },
       command: {
         label: 'Shell command',
@@ -189,14 +227,49 @@ const { t } = useI18n({
       toast: {
         duplicated: 'Duplicated key to first empty slot.',
         noEmptySlots: 'No empty slots left on this page.',
-        pngJpgOnly: 'Please select a PNG or JPG image.',
-        imageCompressedWarning: 'Compressed image exceeds 20 KB.',
+        pngJpgOnly: 'Please select a PNG, JPG or GIF.',
         shortcutResolved: 'Shortcut resolved',
         shortcutReadFailed: 'Could not read shortcut',
       },
     },
   },
 });
+
+const BRAND_COLORS: Record<string, string> = {
+  'studio:ps': '#31A8FF',
+  'studio:pr': '#9999FF',
+  'studio:ae': '#9999FF',
+  'studio:ai': '#FF9A00',
+  'studio:lr': '#31A8FF',
+  'studio:obs': '#E4E4E7',
+  'studio:spotify': '#1DB954',
+  'studio:discord': '#5865F2',
+  'studio:youtube': '#FF0000',
+  'studio:chrome': '#4285F4',
+  'studio:vscode': '#007ACC',
+  'studio:terminal': '#4ADE80',
+  youtube: '#FF0000',
+  spotify: '#1DB954',
+  discord: '#5865F2',
+  twitch: '#9146FF',
+  steam: '#66C0F4',
+  notion: '#E4E4E7',
+  figma: '#F24E1E',
+  obs: '#E4E4E7',
+  netflix: '#E50914',
+  github: '#E4E4E7',
+  vscode: '#007ACC',
+  visualstudiocode: '#007ACC',
+  photoshop: '#31A8FF',
+  premiere: '#9999FF',
+  illustrator: '#FF9A00',
+  chrome: '#4285F4',
+  whatsapp: '#25D366',
+  telegram: '#26A5E4',
+  slack: '#E01E5A',
+  tiktok: '#FE2C55',
+  x: '#E4E4E7',
+};
 
 const STUDIO_APPS = [
   { id: 'studio:ps', label: 'Photoshop' },
@@ -211,12 +284,6 @@ const STUDIO_APPS = [
   { id: 'studio:chrome', label: 'Chrome' },
   { id: 'studio:vscode', label: 'VS Code' },
   { id: 'studio:terminal', label: 'Terminal' },
-  { id: 'lucide:play', label: 'Play/Pause' },
-  { id: 'lucide:volume-2', label: 'Volumen +' },
-  { id: 'lucide:volume-1', label: 'Volumen -' },
-  { id: 'lucide:volume-x', label: 'Silenciar' },
-  { id: 'lucide:skip-forward', label: 'Siguiente' },
-  { id: 'lucide:skip-back', label: 'Anterior' },
 ];
 
 const SYSTEM_ICON_GROUPS = [
@@ -232,54 +299,46 @@ const SYSTEM_ICON_GROUPS = [
       'lucide:search',
       'lucide:camera',
       'lucide:maximize-2',
-      'lucide:minimize-2',
       'lucide:layout-grid',
       'lucide:lock',
-    ],
-  },
-  {
-    name: 'Archivos y Sistema',
-    icons: [
-      'lucide:folder',
       'lucide:folder-sync',
-      'lucide:file-code',
-      'lucide:terminal',
-      'lucide:cpu',
-      'lucide:hard-drive',
-      'lucide:wifi',
-      'lucide:bluetooth',
-      'lucide:power',
-      'lucide:refresh-cw',
-      'lucide:settings',
-      'lucide:sliders-horizontal',
     ],
   },
   {
-    name: 'Audio, Video y Stream',
+    name: 'Multimedia y Stream',
     icons: [
+      'lucide:play',
+      'lucide:pause',
+      'lucide:volume-2',
+      'lucide:volume-1',
+      'lucide:volume-x',
+      'lucide:skip-forward',
+      'lucide:skip-back',
       'lucide:mic',
       'lucide:mic-off',
       'lucide:headphones',
       'lucide:video',
-      'lucide:video-off',
       'lucide:radio',
-      'lucide:cast',
-      'lucide:tv',
-      'lucide:clapperboard',
-      'lucide:sparkles',
-      'lucide:zap',
-      'lucide:globe',
     ],
   },
+];
+
+const BENTO_SIZES: Array<{ label: string; cols: 1 | 2 | 3; rows: 1 | 2 }> = [
+  { label: '1×1', cols: 1, rows: 1 },
+  { label: '2×1', cols: 2, rows: 1 },
+  { label: '1×2', cols: 1, rows: 2 },
+  { label: '2×2', cols: 2, rows: 2 },
+  { label: '3×1', cols: 3, rows: 1 },
+  { label: '3×2', cols: 3, rows: 2 },
 ];
 
 const BRAND_SWATCHES = [
   { name: 'Azul', value: '#2563eb' },
   { name: 'Esmeralda', value: '#059669' },
-  { name: 'Coral', value: '#e11d48' },
-  { name: 'Ámbar', value: '#d97706' },
-  { name: 'Púrpura', value: '#7c3aed' },
-  { name: 'Cian', value: '#0891b2' },
+  { name: 'Rojo YouTube', value: '#ef4444' },
+  { name: 'Morado Twitch', value: '#9146ff' },
+  { name: 'Ámbar', value: '#f59e0b' },
+  { name: 'Discord', value: '#5865f2' },
   { name: 'Grafito', value: '#27272a' },
   { name: 'Blanco', value: '#e4e4e7' },
 ];
@@ -287,6 +346,36 @@ const BRAND_SWATCHES = [
 const activeTab = ref<ActionType>('shortcut');
 const iconTab = ref<'apps' | 'system' | 'custom'>('apps');
 const appPathHint = ref('');
+
+// Iconify live API search
+const iconifyQuery = ref('');
+const iconifyResults = ref<string[]>([]);
+const iconifyLoading = ref(false);
+let iconifyDebounce: number | null = null;
+
+watch(iconifyQuery, (q) => {
+  if (iconifyDebounce !== null) clearTimeout(iconifyDebounce);
+  const trimmed = q.trim();
+  if (!trimmed) {
+    iconifyResults.value = [];
+    iconifyLoading.value = false;
+    return;
+  }
+  iconifyLoading.value = true;
+  iconifyDebounce = window.setTimeout(async () => {
+    try {
+      const res = await fetch(
+        `https://api.iconify.design/search?query=${encodeURIComponent(trimmed)}&prefixes=simple-icons,logos,mdi,lucide&limit=36`,
+      );
+      const data = await res.json();
+      iconifyResults.value = Array.isArray(data?.icons) ? data.icons : [];
+    } catch {
+      iconifyResults.value = [];
+    } finally {
+      iconifyLoading.value = false;
+    }
+  }, 300);
+});
 
 const selectedButton = computed(() => {
   return layoutStore.currentButtons.find((btn) => btn.id === props.selectedButtonId) || null;
@@ -355,9 +444,10 @@ const selectSwatch = (hex: string) => {
   saveButtonSettings();
 };
 
-const setColSpan = (span: 1 | 2) => {
+const setBentoSize = (cols: 1 | 2 | 3, rows: 1 | 2) => {
   if (!selectedButton.value) return;
-  selectedButton.value.colSpan = span;
+  selectedButton.value.colSpan = cols;
+  selectedButton.value.rowSpan = rows;
   saveButtonSettings();
 };
 
@@ -367,17 +457,69 @@ const setButtonStyle = (style: 'elgato' | 'solid') => {
   saveButtonSettings();
 };
 
-const setButtonKind = (kind: 'action' | 'monitor' | 'mascot') => {
+const setButtonKind = (kind: 'action' | 'monitor' | 'widget') => {
   if (!selectedButton.value) return;
   selectedButton.value.buttonKind = kind;
   if (kind === 'monitor') {
     if (!selectedButton.value.monitorConfig) {
       selectedButton.value.monitorConfig = { metricType: 'cpu_percent', intervalMs: 5000 };
     }
-  } else {
-    selectedButton.value.monitorConfig = undefined;
+  } else if (kind === 'widget') {
+    if (!selectedButton.value.widgetType) {
+      selectedButton.value.widgetType = 'clock';
+    }
+    if (!selectedButton.value.widgetConfig) {
+      selectedButton.value.widgetConfig = { city: 'Lima', showSeconds: false };
+    }
   }
   saveButtonSettings();
+};
+
+const setWidgetType = (wType: WidgetType) => {
+  if (!selectedButton.value) return;
+  selectedButton.value.widgetType = wType;
+  if (wType === 'mascot') {
+    if ((selectedButton.value.colSpan ?? 1) < 2) selectedButton.value.colSpan = 2;
+    if ((selectedButton.value.rowSpan ?? 1) < 2) selectedButton.value.rowSpan = 2;
+  } else if (
+    wType === 'clock_weather' ||
+    wType === 'sys_stats' ||
+    wType === 'social' ||
+    wType === 'calendar' ||
+    wType === 'gmail' ||
+    wType === 'notes'
+  ) {
+    if ((selectedButton.value.colSpan ?? 1) < 2) selectedButton.value.colSpan = 2;
+    if ((wType === 'calendar' || wType === 'gmail') && (selectedButton.value.rowSpan ?? 1) < 2) {
+      selectedButton.value.rowSpan = 2;
+    }
+  }
+  if (!selectedButton.value.widgetConfig) {
+    selectedButton.value.widgetConfig = {
+      city: 'Lima',
+      showSeconds: false,
+      socialPlatform: 'youtube',
+      socialFollowers: '12.4K',
+      socialViews: '348K vistas',
+    };
+  }
+  if (wType === 'social') {
+    const socialColors: Record<string, string> = {
+      youtube: '#FF0000',
+      tiktok: '#FE2C55',
+      instagram: '#E1306C',
+      twitch: '#9146FF',
+    };
+    const p = selectedButton.value.widgetConfig.socialPlatform || 'youtube';
+    selectedButton.value.backgroundColor = socialColors[p] || '#FF0000';
+  }
+  saveButtonSettings();
+};
+
+const ensureWidgetConfig = () => {
+  if (selectedButton.value && !selectedButton.value.widgetConfig) {
+    selectedButton.value.widgetConfig = {};
+  }
 };
 
 const duplicateSelected = () => {
@@ -393,6 +535,18 @@ const duplicateSelected = () => {
 const selectIconForButton = (icoName: string) => {
   if (!selectedButton.value) return;
   selectedButton.value.icon = icoName;
+  // Auto-apply official brand color if recognized
+  if (BRAND_COLORS[icoName]) {
+    selectedButton.value.backgroundColor = BRAND_COLORS[icoName];
+    hexDraft.value = BRAND_COLORS[icoName];
+  } else {
+    const slug = icoName.split(':')[1]?.toLowerCase() ?? '';
+    const matchedKey = Object.keys(BRAND_COLORS).find((k) => !k.includes(':') && slug.includes(k));
+    if (matchedKey) {
+      selectedButton.value.backgroundColor = BRAND_COLORS[matchedKey];
+      hexDraft.value = BRAND_COLORS[matchedKey];
+    }
+  }
   saveButtonSettings();
 };
 
@@ -408,6 +562,18 @@ const handleCustomIconUpload = (e: Event) => {
 
   const reader = new FileReader();
   reader.onload = (event) => {
+    const dataURL = event.target?.result as string;
+    if (file.type === 'image/gif') {
+      if (selectedButton.value?.buttonKind === 'widget' && selectedButton.value.widgetType === 'photo') {
+        ensureWidgetConfig();
+        selectedButton.value.widgetConfig!.imageUrl = dataURL;
+      } else {
+        selectedButton.value!.icon = dataURL;
+      }
+      saveButtonSettings();
+      return;
+    }
+
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
@@ -416,25 +582,21 @@ const handleCustomIconUpload = (e: Event) => {
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, size, size);
         const scale = Math.max(size / img.width, size / img.height);
         const w = img.width * scale;
         const h = img.height * scale;
         ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-        const dataURL = canvas.toDataURL('image/png');
-        if (dataURL.length > 28057) {
-          layoutStore.lastToast = {
-            kind: 'info',
-            message: t('toast.imageCompressedWarning'),
-            at: Date.now(),
-          };
+        const outUrl = canvas.toDataURL('image/png');
+        if (selectedButton.value?.buttonKind === 'widget' && selectedButton.value.widgetType === 'photo') {
+          ensureWidgetConfig();
+          selectedButton.value.widgetConfig!.imageUrl = outUrl;
+        } else {
+          selectedButton.value!.icon = outUrl;
         }
-        selectedButton.value!.icon = dataURL;
         saveButtonSettings();
       }
     };
-    img.src = event.target?.result as string;
+    img.src = dataURL;
   };
   reader.readAsDataURL(file);
 };
@@ -564,12 +726,12 @@ const applyManualKey = (keyName: string) => {
 
 onUnmounted(() => {
   stopRecordingListeners();
+  if (iconifyDebounce !== null) clearTimeout(iconifyDebounce);
 });
 
 const shortcutPresets = [
   { label: 'Copiar', value: 'Ctrl+C' },
   { label: 'Pegar', value: 'Ctrl+V' },
-  { label: 'Deshacer', value: 'Ctrl+Z' },
   { label: 'Captura', value: 'Win+Shift+S' },
   { label: 'Escritorio', value: 'Win+D' },
   { label: 'Bloquear', value: 'Win+L' },
@@ -592,9 +754,8 @@ const appPresets = computed(() =>
 const applyAppPreset = (preset: { name: string; path: string; icon: string }) => {
   if (!selectedButton.value) return;
   selectedButton.value.label = preset.name;
-  selectedButton.value.icon = preset.icon;
   selectedButton.value.appPath = preset.path;
-  saveButtonSettings();
+  selectIconForButton(preset.icon);
 };
 
 const handleAppPathPaste = async (e: ClipboardEvent) => {
@@ -647,7 +808,7 @@ const testOpenLink = async () => {
 
 <template>
   <aside
-    class="w-[340px] shrink-0 bg-[#181A20]/90 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex flex-col gap-4 overflow-y-auto cyber-scroll shadow-xl"
+    class="w-[345px] shrink-0 bg-[#181A20]/90 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex flex-col gap-3.5 overflow-y-auto cyber-scroll shadow-xl"
   >
     <!-- Header -->
     <div class="flex items-center justify-between border-b border-white/10 pb-3">
@@ -690,6 +851,15 @@ const testOpenLink = async () => {
         >
           <Icon icon="lucide:copy-plus" class="text-xs" />
         </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[11px] font-semibold transition-colors cursor-pointer"
+          :title="t('inspector.delete')"
+          @click="layoutStore.clearButton(selectedButton.id)"
+        >
+          <Icon icon="lucide:trash-2" class="text-[11px]" />
+          <span>{{ t('inspector.delete') }}</span>
+        </button>
       </div>
     </div>
 
@@ -706,48 +876,67 @@ const testOpenLink = async () => {
 
     <!-- Inspector Form -->
     <template v-else>
-      <!-- Label + Size -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="col-span-2 flex flex-col gap-1">
+      <!-- Label + Show Label Toggle -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
           <label class="cyber-input-label">{{ t('inspector.label') }}</label>
-          <Input
-            v-model="selectedButton.label"
-            :placeholder="t('inspector.labelPlaceholder')"
-            @input="saveButtonSettings"
-          />
+          <label class="inline-flex items-center gap-1.5 text-[10px] font-medium text-zinc-300 cursor-pointer">
+            <input
+              v-model="selectedButton.showLabel"
+              type="checkbox"
+              class="accent-blue-500"
+              @change="saveButtonSettings"
+            />
+            <span>{{ t('inspector.showLabel') }}</span>
+          </label>
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="cyber-input-label">{{ t('inspector.cellSize') }}</label>
-          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10 h-9">
-            <button
-              type="button"
-              class="rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
-              :class="
-                (selectedButton.colSpan ?? 1) === 1
-                  ? 'bg-white/15 text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              "
-              @click="setColSpan(1)"
-            >
-              1×1
-            </button>
-            <button
-              type="button"
-              class="rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
-              :class="
-                selectedButton.colSpan === 2
-                  ? 'bg-white/15 text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              "
-              @click="setColSpan(2)"
-            >
-              2×1
-            </button>
-          </div>
+        <Input
+          v-model="selectedButton.label"
+          :placeholder="t('inspector.labelPlaceholder')"
+          @input="saveButtonSettings"
+        />
+      </div>
+
+      <!-- 6 Bento Sizes -->
+      <div class="flex flex-col gap-1.5">
+        <label class="cyber-input-label">{{ t('inspector.bentoSize') }}</label>
+        <div class="grid grid-cols-6 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
+          <button
+            v-for="sz in BENTO_SIZES"
+            :key="sz.label"
+            type="button"
+            class="py-1 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
+            :class="
+              (selectedButton.colSpan ?? 1) === sz.cols && (selectedButton.rowSpan ?? 1) === sz.rows
+                ? 'bg-white/15 text-white'
+                : 'text-zinc-400 hover:text-zinc-200'
+            "
+            @click="setBentoSize(sz.cols, sz.rows)"
+          >
+            {{ sz.label }}
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 mt-1">
+          <button
+            type="button"
+            class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-zinc-300 flex items-center justify-center gap-1 cursor-pointer"
+            @click="layoutStore.moveButtonStep(selectedButton.id, -1)"
+          >
+            <Icon icon="lucide:arrow-left" class="text-xs" />
+            <span>{{ t('inspector.moveBack') }}</span>
+          </button>
+          <button
+            type="button"
+            class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-zinc-300 flex items-center justify-center gap-1 cursor-pointer"
+            @click="layoutStore.moveButtonStep(selectedButton.id, 1)"
+          >
+            <span>{{ t('inspector.moveForward') }}</span>
+            <Icon icon="lucide:arrow-right" class="text-xs" />
+          </button>
         </div>
       </div>
 
-      <!-- Key Style + Color -->
+      <!-- Style (Backlit vs Solid) + Color Swatches -->
       <div class="flex flex-col gap-2">
         <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
           <button
@@ -808,7 +997,7 @@ const testOpenLink = async () => {
         </div>
       </div>
 
-      <!-- 3-Tab Professional Icon Library -->
+      <!-- 3-Tab Professional Icon Library + Iconify Search -->
       <div class="flex flex-col gap-2 border-t border-white/10 pt-3">
         <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
           <button
@@ -837,30 +1026,60 @@ const testOpenLink = async () => {
           </button>
         </div>
 
-        <!-- Tab 1: Apps & Studio -->
-        <div
-          v-if="iconTab === 'apps'"
-          class="grid grid-cols-6 gap-1.5 max-h-40 overflow-y-auto cyber-scroll p-2 rounded-xl bg-[#0B0C0F]/60 border border-white/10"
-        >
-          <button
-            v-for="app in STUDIO_APPS"
-            :key="app.id"
-            type="button"
-            class="h-10 rounded-lg flex items-center justify-center p-1.5 transition-all cursor-pointer"
-            :class="
-              selectedButton.icon === app.id
-                ? 'bg-blue-600/30 ring-1 ring-blue-400'
-                : 'bg-white/5 hover:bg-white/10'
-            "
-            :title="app.label"
-            @click="selectIconForButton(app.id)"
+        <!-- Tab 1: Apps & Brands + Live Iconify Search -->
+        <div v-if="iconTab === 'apps'" class="flex flex-col gap-2">
+          <input
+            v-model="iconifyQuery"
+            type="text"
+            :placeholder="t('inspector.iconifyPlaceholder')"
+            class="w-full px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/60"
+          />
+
+          <div
+            class="grid grid-cols-6 gap-1.5 max-h-40 overflow-y-auto cyber-scroll p-2 rounded-xl bg-[#0B0C0F]/60 border border-white/10"
           >
-            <StudioIcon v-if="app.id.startsWith('studio:')" :name="app.id" />
-            <Icon v-else :icon="app.id" class="text-lg text-zinc-200" />
-          </button>
+            <template v-if="iconifyQuery.trim()">
+              <div v-if="iconifyLoading" class="col-span-6 py-4 text-center text-[11px] text-zinc-400">
+                {{ t('inspector.iconifySearching') }}
+              </div>
+              <button
+                v-for="ico in iconifyResults"
+                :key="ico"
+                type="button"
+                class="h-10 rounded-lg flex items-center justify-center p-1.5 transition-all cursor-pointer"
+                :class="
+                  selectedButton.icon === ico
+                    ? 'bg-blue-600/30 ring-1 ring-blue-400'
+                    : 'bg-white/5 hover:bg-white/10'
+                "
+                :title="ico"
+                @click="selectIconForButton(ico)"
+              >
+                <Icon :icon="ico" class="text-xl text-zinc-100" />
+              </button>
+            </template>
+
+            <template v-else>
+              <button
+                v-for="app in STUDIO_APPS"
+                :key="app.id"
+                type="button"
+                class="h-10 rounded-lg flex items-center justify-center p-1.5 transition-all cursor-pointer"
+                :class="
+                  selectedButton.icon === app.id
+                    ? 'bg-blue-600/30 ring-1 ring-blue-400'
+                    : 'bg-white/5 hover:bg-white/10'
+                "
+                :title="app.label"
+                @click="selectIconForButton(app.id)"
+              >
+                <StudioIcon :name="app.id" />
+              </button>
+            </template>
+          </div>
         </div>
 
-        <!-- Tab 2: System (Lucide grouped) -->
+        <!-- Tab 2: System -->
         <div
           v-else-if="iconTab === 'system'"
           class="flex flex-col gap-2.5 max-h-40 overflow-y-auto cyber-scroll p-2 rounded-xl bg-[#0B0C0F]/60 border border-white/10"
@@ -900,12 +1119,12 @@ const testOpenLink = async () => {
           >
             <Icon icon="lucide:image-plus" class="text-sm" />
             <span>{{ t('inspector.upload') }}</span>
-            <input type="file" accept="image/png,image/jpeg" class="hidden" @change="handleCustomIconUpload" />
+            <input type="file" accept="image/png,image/jpeg,image/gif" class="hidden" @change="handleCustomIconUpload" />
           </label>
         </div>
       </div>
 
-      <!-- Cell Mode: Action / Monitor / Mascot -->
+      <!-- Cell Mode: Action / Monitor / Widget -->
       <div class="flex flex-col gap-2.5 border-t border-white/10 pt-3">
         <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0B0C0F]/75 border border-white/10">
           <button
@@ -936,19 +1155,229 @@ const testOpenLink = async () => {
             type="button"
             class="py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors"
             :class="
-              selectedButton.buttonKind === 'mascot'
+              selectedButton.buttonKind === 'widget'
                 ? 'bg-white/12 text-white'
                 : 'text-zinc-400 hover:text-zinc-200'
             "
-            @click="setButtonKind('mascot')"
+            @click="setButtonKind('widget')"
           >
-            {{ t('inspector.modeMascot') }}
+            {{ t('inspector.modeWidget') }}
           </button>
         </div>
 
-        <!-- Mascot Info -->
-        <div v-if="selectedButton.buttonKind === 'mascot'" class="p-3 rounded-xl bg-[#0B0C0F]/60 border border-white/10">
-          <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('inspector.mascotHint') }}</p>
+        <!-- Widget Mode -->
+        <div v-if="selectedButton.buttonKind === 'widget'" class="flex flex-col gap-2.5">
+          <label class="cyber-input-label">{{ t('inspector.widgetTypeLabel') }}</label>
+          <div class="grid grid-cols-4 gap-1">
+            <button
+              v-for="wt in ([
+                { id: 'clock', label: t('inspector.widgetClock') },
+                { id: 'weather', label: t('inspector.widgetWeather') },
+                { id: 'clock_weather', label: t('inspector.widgetClockWeather') },
+                { id: 'sys_stats', label: t('inspector.widgetSysStats') },
+                { id: 'social', label: t('inspector.widgetSocial') },
+                { id: 'calendar', label: t('inspector.widgetCalendar') },
+                { id: 'gmail', label: t('inspector.widgetGmail') },
+                { id: 'notes', label: t('inspector.widgetNotes') },
+                { id: 'mascot', label: t('inspector.widgetMascot') },
+                { id: 'photo', label: t('inspector.widgetPhoto') },
+                { id: 'embed', label: t('inspector.widgetEmbed') },
+              ] as const)"
+              :key="wt.id"
+              type="button"
+              class="px-1.5 py-1.5 rounded-lg text-[9.5px] font-semibold border cursor-pointer transition-colors truncate"
+              :class="
+                selectedButton.widgetType === wt.id
+                  ? 'bg-blue-600/25 border-blue-500/50 text-white'
+                  : 'bg-white/5 border-white/10 text-zinc-400 hover:text-zinc-200'
+              "
+              @click="setWidgetType(wt.id)"
+            >
+              {{ wt.label }}
+            </button>
+          </div>
+
+          <!-- Clock config -->
+          <label
+            v-if="selectedButton.widgetType === 'clock'"
+            class="flex items-center justify-between text-xs text-zinc-300 p-2 rounded-xl bg-[#0B0C0F]/60 border border-white/10 cursor-pointer"
+          >
+            <span>{{ t('inspector.showSeconds') }}</span>
+            <input
+              type="checkbox"
+              :checked="selectedButton.widgetConfig?.showSeconds"
+              class="accent-blue-500"
+              @change="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.showSeconds = ($event.target as HTMLInputElement).checked;
+                saveButtonSettings();
+              "
+            />
+          </label>
+
+          <!-- Weather / Clock+Weather config -->
+          <div
+            v-else-if="selectedButton.widgetType === 'weather' || selectedButton.widgetType === 'clock_weather'"
+            class="flex flex-col gap-1"
+          >
+            <label class="cyber-input-label">{{ t('inspector.cityLabel') }}</label>
+            <input
+              :value="selectedButton.widgetConfig?.city || 'Lima'"
+              type="text"
+              class="px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-white"
+              @input="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.city = ($event.target as HTMLInputElement).value;
+                saveButtonSettings();
+              "
+            />
+          </div>
+
+          <!-- Social Media Metrics config -->
+          <div v-else-if="selectedButton.widgetType === 'social'" class="flex flex-col gap-2">
+            <select
+              :value="selectedButton.widgetConfig?.socialPlatform || 'youtube'"
+              class="cyber-select px-3 py-1.5 text-xs"
+              @change="
+                ensureWidgetConfig();
+                const p = ($event.target as HTMLSelectElement).value as 'youtube' | 'tiktok' | 'instagram' | 'twitch';
+                selectedButton.widgetConfig!.socialPlatform = p;
+                const colors = { youtube: '#FF0000', tiktok: '#FE2C55', instagram: '#E1306C', twitch: '#9146FF' };
+                selectedButton.backgroundColor = colors[p];
+                saveButtonSettings();
+              "
+            >
+              <option value="youtube">YouTube</option>
+              <option value="tiktok">TikTok</option>
+              <option value="instagram">Instagram</option>
+              <option value="twitch">Twitch</option>
+            </select>
+            <div class="grid grid-cols-2 gap-1.5">
+              <input
+                :value="selectedButton.widgetConfig?.socialHandle || ''"
+                type="text"
+                placeholder="@canal"
+                class="px-2.5 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-white"
+                @input="
+                  ensureWidgetConfig();
+                  selectedButton.widgetConfig!.socialHandle = ($event.target as HTMLInputElement).value;
+                  saveButtonSettings();
+                "
+              />
+              <input
+                :value="selectedButton.widgetConfig?.socialFollowers || '12.4K'"
+                type="text"
+                placeholder="12.4K"
+                class="px-2.5 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-white"
+                @input="
+                  ensureWidgetConfig();
+                  selectedButton.widgetConfig!.socialFollowers = ($event.target as HTMLInputElement).value;
+                  saveButtonSettings();
+                "
+              />
+            </div>
+            <input
+              :value="selectedButton.widgetConfig?.socialApiKey || ''"
+              type="password"
+              placeholder="API Key opcional (ej. YouTube Data API)"
+              class="px-2.5 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs font-mono text-white"
+              @input="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.socialApiKey = ($event.target as HTMLInputElement).value;
+                saveButtonSettings();
+              "
+            />
+          </div>
+
+          <!-- Calendar config -->
+          <div v-else-if="selectedButton.widgetType === 'calendar'" class="flex flex-col gap-1">
+            <label class="cyber-input-label">{{ t('inspector.calendarIcsLabel') }}</label>
+            <input
+              :value="selectedButton.widgetConfig?.calendarIcsUrl || ''"
+              type="url"
+              placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+              class="px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs font-mono text-white"
+              @input="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.calendarIcsUrl = ($event.target as HTMLInputElement).value;
+                saveButtonSettings();
+              "
+            />
+          </div>
+
+          <!-- Gmail config -->
+          <div v-else-if="selectedButton.widgetType === 'gmail'" class="flex flex-col gap-1">
+            <label class="cyber-input-label">{{ t('inspector.gmailEndpointLabel') }}</label>
+            <input
+              :value="selectedButton.widgetConfig?.gmailEndpoint || ''"
+              type="url"
+              placeholder="https://..."
+              class="px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs font-mono text-white"
+              @input="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.gmailEndpoint = ($event.target as HTMLInputElement).value;
+                saveButtonSettings();
+              "
+            />
+          </div>
+
+          <!-- Notes config -->
+          <div v-else-if="selectedButton.widgetType === 'notes'" class="flex flex-col gap-1">
+            <label class="cyber-input-label">{{ t('inspector.notesLabel') }}</label>
+            <textarea
+              :value="(selectedButton.widgetConfig?.notesItems || ['Revisar correos', 'Exportar video', 'Subir build']).join('\n')"
+              rows="3"
+              class="px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-white"
+              @input="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.notesItems = ($event.target as HTMLTextAreaElement).value
+                  .split(/\r?\n/)
+                  .map(s => s.trim())
+                  .filter(Boolean);
+                saveButtonSettings();
+              "
+            />
+          </div>
+
+          <!-- Mascot Auto Info (no manual gesture buttons) -->
+          <div
+            v-else-if="selectedButton.widgetType === 'mascot'"
+            class="p-3 rounded-xl bg-[#0B0C0F]/60 border border-white/10"
+          >
+            <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('inspector.mascotAutoHint') }}</p>
+          </div>
+
+          <!-- Photo config -->
+          <div v-else-if="selectedButton.widgetType === 'photo'" class="flex flex-col gap-1.5">
+            <label class="cyber-input-label">{{ t('inspector.imageUrlLabel') }}</label>
+            <input
+              :value="selectedButton.widgetConfig?.imageUrl || ''"
+              type="url"
+              placeholder="https://..."
+              class="px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-white"
+              @input="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.imageUrl = ($event.target as HTMLInputElement).value;
+                saveButtonSettings();
+              "
+            />
+          </div>
+
+          <!-- Embed config -->
+          <div v-else-if="selectedButton.widgetType === 'embed'" class="flex flex-col gap-1.5">
+            <label class="cyber-input-label">{{ t('inspector.embedUrlLabel') }}</label>
+            <input
+              :value="selectedButton.widgetConfig?.embedUrl || ''"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              class="px-3 py-1.5 rounded-xl bg-[#0B0C0F]/80 border border-white/10 text-xs text-white"
+              @input="
+                ensureWidgetConfig();
+                selectedButton.widgetConfig!.embedUrl = ($event.target as HTMLInputElement).value;
+                saveButtonSettings();
+              "
+            />
+          </div>
         </div>
 
         <!-- Monitor Mode -->
@@ -1100,7 +1529,7 @@ const testOpenLink = async () => {
             <p v-if="appPathHint" class="text-[11px] text-emerald-300">{{ appPathHint }}</p>
             <button
               type="button"
-              class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-200 cursor-pointer flex items-center justify-center gap-1.5"
+              class="w-full py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/35 text-xs font-semibold text-blue-200 cursor-pointer flex items-center justify-center gap-1.5"
               @click="emit('openAppPicker')"
             >
               <Icon icon="lucide:app-window" class="text-xs" />
@@ -1111,10 +1540,10 @@ const testOpenLink = async () => {
                 v-for="preset in appPresets"
                 :key="preset.name"
                 type="button"
-                class="cyber-preset-btn px-2 py-1 text-[10px] font-medium inline-flex items-center gap-1"
+                class="cyber-preset-btn px-2 py-1 text-[10px] font-medium"
                 @click="applyAppPreset(preset)"
               >
-                <span>{{ preset.name }}</span>
+                {{ preset.name }}
               </button>
             </div>
           </div>
