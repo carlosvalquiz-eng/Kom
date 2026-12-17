@@ -27,6 +27,7 @@ export interface ButtonConfig {
   linkUrl?: string;
   // For custom icon rendering configuration (cover, contain, fill, normal)
   iconSizing?: 'normal' | 'cover' | 'contain' | 'fill';
+  colSpan?: 1 | 2;
   genshinFrame?: number;
 }
 

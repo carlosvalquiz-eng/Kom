@@ -1,6 +1,6 @@
 import { createI18n } from 'vue-i18n';
 
-export const SUPPORTED_LOCALES = ['en', 'vi'] as const;
+export const SUPPORTED_LOCALES = ['es', 'en'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
 const STORAGE_KEY = 'locale';
@@ -12,19 +12,15 @@ function detectInitialLocale(): SupportedLocale {
       return saved as SupportedLocale;
     }
   } catch (_) {
-    // localStorage unavailable (e.g. private mode) — fall through to default.
+    // localStorage unavailable — fall through to Spanish default.
   }
-  return 'en';
+  return 'es';
 }
 
-// No global `messages` here on purpose: every component owns its own strings
-// via `useI18n({ useScope: 'local', messages: { en: {...}, vi: {...} } })`,
-// right next to the template that uses them. This global instance only
-// carries the active locale — every local scope inherits it automatically.
 export const i18n = createI18n({
   legacy: false,
   locale: detectInitialLocale(),
-  fallbackLocale: 'en',
+  fallbackLocale: 'es',
   messages: {},
 });
 
@@ -33,7 +29,7 @@ export function setLocale(locale: SupportedLocale): void {
   try {
     localStorage.setItem(STORAGE_KEY, locale);
   } catch (_) {
-    // ignore — worst case the choice doesn't persist across reloads.
+    // ignore
   }
 }
 

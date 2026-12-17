@@ -160,26 +160,6 @@ watch(fitMode, () => {
         class="absolute inset-0 pointer-events-none opacity-[0.03] bg-grid-dot"
       />
 
-      <!-- Corner neon brackets (hidden in fullscreen) -->
-      <template v-if="!isFullscreen && layoutStore.layout.theme !== 'genshin-01'">
-        <span
-          class="absolute top-3 left-3 w-5 h-5 border-t-[3px] border-l-[3px] pointer-events-none z-20"
-          :style="{ borderColor: 'var(--theme-corner-a)' }"
-        />
-        <span
-          class="absolute top-3 right-3 w-5 h-5 border-t-[3px] border-r-[3px] pointer-events-none z-20"
-          :style="{ borderColor: 'var(--theme-corner-b)' }"
-        />
-        <span
-          class="absolute bottom-3 left-3 w-5 h-5 border-b-[3px] border-l-[3px] pointer-events-none z-20"
-          :style="{ borderColor: 'var(--theme-corner-b)' }"
-        />
-        <span
-          class="absolute bottom-3 right-3 w-5 h-5 border-b-[3px] border-r-[3px] pointer-events-none z-20"
-          :style="{ borderColor: 'var(--theme-corner-a)' }"
-        />
-      </template>
-
       <!-- Native scroll-snap viewport (no JS carousel engine) -->
       <div
         ref="scrollerRef"
@@ -217,6 +197,7 @@ watch(fitMode, () => {
                 :key="btn.id"
                 :button="btn"
                 :compact="isFullscreen || isCover"
+                :style="{ gridColumn: btn.colSpan === 2 ? 'span 2 / span 2' : 'span 1 / span 1' }"
                 @press="handlePress"
               />
             </div>

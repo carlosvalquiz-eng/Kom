@@ -8,6 +8,21 @@ const connectionStore = useConnectionStore();
 const { t } = useI18n({
   useScope: 'local',
   messages: {
+    es: {
+      connectionStatus: {
+        status: {
+          connected: 'Conectado',
+          connecting: 'Conectando...',
+          error: 'Error de conexión',
+          disconnected: 'Desconectado',
+          notConnected: 'Sin conexión',
+        },
+        ipPlaceholder: 'Dirección IP (ej. 192.168.18.5)',
+        portPlaceholder: 'Puerto',
+        disconnect: 'Desconectar',
+        connect: 'Conectar',
+      },
+    },
     en: {
       connectionStatus: {
         status: {
@@ -17,25 +32,10 @@ const { t } = useI18n({
           disconnected: 'Disconnected',
           notConnected: 'Not Connected',
         },
-        ipPlaceholder: 'IP Address (e.g. 192.168.1.5)',
+        ipPlaceholder: 'IP Address (e.g. 192.168.18.5)',
         portPlaceholder: 'Port',
         disconnect: 'Disconnect',
         connect: 'Connect',
-      },
-    },
-    vi: {
-      connectionStatus: {
-        status: {
-          connected: 'Đã kết nối',
-          connecting: 'Đang kết nối...',
-          error: 'Lỗi kết nối',
-          disconnected: 'Mất kết nối',
-          notConnected: 'Chưa kết nối',
-        },
-        ipPlaceholder: 'Địa chỉ IP (e.g. 192.168.1.5)',
-        portPlaceholder: 'Port',
-        disconnect: 'Ngắt kết nối',
-        connect: 'Kết nối',
       },
     },
   },

@@ -21,9 +21,9 @@ import TopNavHudHeader from '../components/dashboard/TopNavHudHeader.vue';
 import AccessibilityRecoveryPanel from '../components/dashboard/AccessibilityRecoveryPanel.vue';
 import LeftSideBar from '../components/dashboard/LeftSideBar.vue';
 import MainPreview from '../components/dashboard/MainPreview.vue';
+import ButtonInspector from '../components/dashboard/ButtonInspector.vue';
 import ModalSettings from '../components/dashboard/ModalSettings.vue';
 import ErrorToast from '../components/dashboard/ErrorToast.vue';
-import FirstRunChecklist from '../components/dashboard/FirstRunChecklist.vue';
 import QrZoomModal from '../components/dashboard/QrZoomModal.vue';
 
 interface ServerConfig {
@@ -112,156 +112,152 @@ const layoutStore = useLayoutStore();
 const { t } = useI18n({
   useScope: 'local',
   messages: {
+    es: {
+      autostart: {
+        enabledToast: 'Inicio automático con el sistema activado',
+        disabledToast: 'Inicio automático con el sistema desactivado',
+        setupError: 'Error al configurar inicio automático: {error}. Intenta ejecutar como Administrador.',
+      },
+      restart: {
+        initialMessage: 'Guardando configuración y reiniciando Companion...',
+        restartingTitle: 'Aplicando configuración de red',
+        restartFailedTitle: 'No se pudo reiniciar automáticamente',
+        restartingSubtitle: 'Companion se abrirá de nuevo con el nuevo puerto.',
+        restartFailedSubtitle: 'Configuración guardada; reinicia Companion manualmente si es necesario.',
+        manualChecklistTitle: 'Pasos para reinicio manual',
+        stopCompanion: 'Cierra la ventana actual de Companion.',
+        rerunDev: 'Vuelve a abrir la aplicación.',
+        waitForListening: 'Espera a que el indicador muestre Escuchando antes de conectar.',
+      },
+      ports: {
+        wsPortLabel: 'Puerto WebSocket',
+        webPortLabel: 'Puerto Cliente Web HTTP',
+        mustBeWholeNumber: '{label} debe ser un número entero.',
+        mustBeInRange: '{label} debe estar entre 1024 y 65535.',
+        portsCannotMatch:
+          'El puerto WebSocket y el puerto HTTP no pueden ser iguales mientras el Cliente Web esté activo.',
+      },
+      badge: {
+        applying: 'Aplicando',
+        matchesListener: 'Coincide con el servidor activo',
+        bindError: 'Error de puerto',
+        portLabel: 'Puerto {port}',
+        configSavedNotRunning: 'Configuración guardada, reinicio pendiente',
+        restartPending: 'Reinicio pendiente',
+        wsLabel: 'WS {port}',
+        listenerMismatch: 'El puerto activo no coincide con la configuración',
+        listening: 'Escuchando',
+        wsListenerRunning: 'Servidor WebSocket activo',
+      },
+      hint: {
+        writingConfig: 'Guardando server.json y preparando reinicio…',
+        waitingRestart: 'Esperando reinicio de Companion para aplicar los cambios.',
+        noChangesYet: 'Sin cambios pendientes.',
+        savingWillWrite: 'Guardar el cambio de puerto actualizará server.json y reiniciará Companion.',
+      },
+      save: {
+        onlyInDesktopApp: 'Guardar y reiniciar solo está disponible en la app de escritorio.',
+        savedRestarting: 'Configuración guardada. Reiniciando Companion para aplicar el puerto...',
+        devModeMessage:
+          'Configuración guardada. En modo desarrollo debes reiniciar manualmente para aplicar el nuevo puerto.',
+        restartFailed: 'Configuración guardada, pero no se pudo reiniciar automáticamente: {error}',
+        saveFailed: 'No se pudo guardar la configuración de red: {error}',
+      },
+      accessibility: {
+        removeStaleEntry:
+          'La firma de la app cambió. Elimina la entrada anterior en Accesibilidad, añade la nueva y reinicia.',
+        restartApp:
+          'macOS confía en el proceso, pero la prueba de entrada falla. Reinicia Companion.',
+        openSettings: 'Abre Ajustes de Accesibilidad y habilita Android Stream Desk.',
+        allow: 'Permiso de Accesibilidad válido.',
+        checkDefault: 'Verifica Accesibilidad en macOS.',
+      },
+      clipboard: {
+        copiedButtonConfig: 'Configuración de "{label}" copiada',
+        unnamed: 'Sin nombre',
+        pastedSuccess: 'Configuración pegada correctamente',
+      },
+      io: {
+        exportSuccess: 'Configuración exportada a archivo JSON.',
+        exportError: 'Error al exportar: {error}',
+        importSuccess: 'Configuración cargada desde "{file}".',
+        importError: 'Error al importar: {error}',
+      },
+      sync: {
+        synced: 'Sincronizado',
+        syncedLocally: 'Guardado localmente',
+      },
+    },
     en: {
       autostart: {
-        enabledToast: 'Successfully enabled start with system',
-        disabledToast: 'Successfully disabled start with system',
-        setupError: 'Startup setup error: {error}. Try running the app as Administrator or check the Startup list.',
+        enabledToast: 'Start with system enabled',
+        disabledToast: 'Start with system disabled',
+        setupError: 'Startup setup error: {error}.',
       },
       restart: {
         initialMessage: 'Saving configuration and restarting Companion...',
         restartingTitle: 'Applying network configuration',
         restartFailedTitle: 'Could not restart automatically',
         restartingSubtitle: 'Companion will reopen with the new listener.',
-        restartFailedSubtitle: 'Configuration saved; please reopen Companion manually if needed.',
+        restartFailedSubtitle: 'Configuration saved; please reopen Companion manually.',
         manualChecklistTitle: 'Manual restart checklist',
         stopCompanion: 'Stop the currently running Companion.',
-        rerunDev: 'Re-run `pnpm tauri dev` or reopen the built app.',
-        waitForListening: 'Wait for the badge to switch to Listening before scanning/copying the endpoint.',
+        rerunDev: 'Reopen the app.',
+        waitForListening: 'Wait for Listening status before connecting.',
       },
       ports: {
         wsPortLabel: 'WebSocket port',
         webPortLabel: 'HTTP Web Client port',
         mustBeWholeNumber: '{label} must be a whole number.',
         mustBeInRange: '{label} must be between 1024..65535.',
-        portsCannotMatch:
-          'The WebSocket port and HTTP Web Client port cannot be the same while Web Client is enabled.',
+        portsCannotMatch: 'WebSocket and HTTP ports cannot match.',
       },
       badge: {
         applying: 'Applying',
         matchesListener: 'Matches current listener',
         bindError: 'Bind error',
         portLabel: 'Port {port}',
-        configSavedNotRunning: 'Configuration saved but the new listener is not running yet',
+        configSavedNotRunning: 'Configuration saved, restart pending',
         restartPending: 'Restart pending',
         wsLabel: 'WS {port}',
-        listenerMismatch: 'Listener does not match the current configuration',
+        listenerMismatch: 'Listener mismatch',
         listening: 'Listening',
         wsListenerRunning: 'WebSocket listener is running',
       },
       hint: {
-        writingConfig: 'Writing server.json and preparing to relaunch…',
-        waitingRestart: 'Waiting for Companion to restart to apply the configuration.',
-        noChangesYet: 'No changes yet. Toggle a switch or change a port to enable the button.',
-        savingWillWrite: 'Saving the port change will write to server.json and restart Companion.',
+        writingConfig: 'Writing server.json…',
+        waitingRestart: 'Waiting for restart.',
+        noChangesYet: 'No changes yet.',
+        savingWillWrite: 'Saving will update server.json and restart Companion.',
       },
       save: {
-        onlyInDesktopApp: 'Saving and restarting is only available in the Companion desktop app.',
-        savedRestarting: 'Configuration saved. Companion is restarting to apply the new port...',
-        devModeMessage:
-          'Configuration saved. Running in dev mode, so Companion will not auto-relaunch, to avoid a blank webview from losing the Vite dev server. Stop and re-run `pnpm tauri dev` to apply the new port.',
-        restartFailed: 'Configuration saved but could not restart automatically: {error}',
-        saveFailed: 'Failed to save network configuration: {error}',
+        onlyInDesktopApp: 'Only available in the desktop app.',
+        savedRestarting: 'Configuration saved. Restarting...',
+        devModeMessage: 'Configuration saved. Restart dev server manually.',
+        restartFailed: 'Saved but could not restart: {error}',
+        saveFailed: 'Failed to save: {error}',
       },
       accessibility: {
-        removeStaleEntry:
-          'The rebuilt `.app` changed its signature, so the old Accessibility entry is no longer valid. Quit the app, remove the old Android Stream Desk entry in Accessibility, drag in the new .app, re-enable it, then reopen the app.',
-        restartApp:
-          'macOS already trusts the native process, but the input probe still fails. Quit and reopen Companion so the TCC cache reloads the permission.',
-        openSettings: 'Open Accessibility Settings and enable Android Stream Desk for the running binary.',
-        allow: 'Native Accessibility permission is valid.',
-        checkDefault: 'Check Accessibility to see which app/path macOS currently trusts.',
+        removeStaleEntry: 'Re-add app in macOS Accessibility.',
+        restartApp: 'Restart Companion.',
+        openSettings: 'Open Accessibility Settings.',
+        allow: 'Accessibility permission is valid.',
+        checkDefault: 'Check Accessibility.',
       },
       clipboard: {
-        copiedButtonConfig: 'Copied button configuration "{label}"',
+        copiedButtonConfig: 'Copied "{label}"',
         unnamed: 'Unnamed',
-        pastedSuccess: 'Configuration pasted successfully!',
+        pastedSuccess: 'Pasted successfully',
       },
       io: {
-        exportSuccess: 'Configuration exported to a JSON file.',
+        exportSuccess: 'Exported to JSON.',
         exportError: 'Export error: {error}',
-        importSuccess: 'Configuration loaded from "{file}".',
+        importSuccess: 'Loaded from "{file}".',
         importError: 'Import error: {error}',
       },
       sync: {
         synced: 'Synced!',
         syncedLocally: 'Synced locally',
-      },
-    },
-    vi: {
-      autostart: {
-        enabledToast: 'Đã bật tự khởi động cùng hệ thống thành công',
-        disabledToast: 'Đã tắt tự khởi động cùng hệ thống thành công',
-        setupError:
-          'Lỗi thiết lập khởi động: {error}. Hãy chạy ứng dụng với quyền Administrator hoặc kiểm tra danh sách Startup.',
-      },
-      restart: {
-        initialMessage: 'Đang lưu cấu hình và khởi động lại Companion...',
-        restartingTitle: 'Đang áp dụng cấu hình mạng',
-        restartFailedTitle: 'Chưa tự khởi động lại được',
-        restartingSubtitle: 'Companion sẽ mở lại with listener mới.',
-        restartFailedSubtitle: 'Cấu hình đã lưu; hãy mở lại Companion thủ công nếu cần.',
-        manualChecklistTitle: 'Checklist restart thủ công',
-        stopCompanion: 'Dừng Companion hiện tại.',
-        rerunDev: 'Chạy lại `pnpm tauri dev` hoặc mở lại app đã build.',
-        waitForListening: 'Chờ badge chuyển sang Listening rồi mới quét/copy endpoint.',
-      },
-      ports: {
-        wsPortLabel: 'Cổng WebSocket',
-        webPortLabel: 'Cổng HTTP Web Client',
-        mustBeWholeNumber: '{label} phải là số nguyên.',
-        mustBeInRange: '{label} phải nằm trong khoảng 1024..65535.',
-        portsCannotMatch: 'Cổng WebSocket và HTTP Web Client không được trùng khi Web Client bật.',
-      },
-      badge: {
-        applying: 'Đang áp dụng',
-        matchesListener: 'Đang khớp listener hiện thời',
-        bindError: 'Bind error',
-        portLabel: 'Port {port}',
-        configSavedNotRunning: 'Cấu hình đã lưu nhưng listener mới chưa chạy',
-        restartPending: 'Restart pending',
-        wsLabel: 'WS {port}',
-        listenerMismatch: 'Listener chưa khớp cấu hình hiện thời',
-        listening: 'Listening',
-        wsListenerRunning: 'WebSocket listener đang chạy',
-      },
-      hint: {
-        writingConfig: 'Đang ghi server.json và chuẩn bị relaunch…',
-        waitingRestart: 'Đang chờ Companion khởi động lại để áp dụng cấu hình.',
-        noChangesYet: 'Chưa có thay đổi. Bật/tắt toggle hoặc đổi port để kích hoạt nút.',
-        savingWillWrite: 'Lưu thay đổi port sẽ ghi vào server.json và khởi động lại Companion.',
-      },
-      save: {
-        onlyInDesktopApp: 'Chỉ có thể lưu và khởi động lại trong Companion desktop.',
-        savedRestarting: 'Đã lưu cấu hình. Companion đang khởi động lại để áp dụng cổng mới...',
-        devModeMessage:
-          'Đã lưu cấu hình. Đang chạy ở chế độ dev nên Companion không tự relaunch để tránh webview trắng do mất Vite dev server. Hãy dừng và chạy lại `pnpm tauri dev` để áp dụng cổng mới.',
-        restartFailed: 'Đã lưu cấu hình nhưng chưa thể tự khởi động lại: {error}',
-        saveFailed: 'Không lưu được cấu hình mạng: {error}',
-      },
-      accessibility: {
-        removeStaleEntry:
-          'Bản `.app` build lại đã đổi chữ ký nên entry Accessibility cũ vô dụng. Quit app, xoá entry Android Stream Desk cũ trong Accessibility, kéo đúng .app mới vào, bật lại rồi mở app.',
-        restartApp:
-          'macOS đã trust process native, nhưng probe input vẫn lỗi. Hãy quit và mở lại Companion để TCC cache nạp lại quyền.',
-        openSettings: 'Mở Accessibility Settings và bật Android Stream Desk cho binary đang chạy.',
-        allow: 'Quyền Accessibility native đang hợp lệ.',
-        checkDefault: 'Kiểm tra Accessibility để biết app/path nào đang được macOS trust.',
-      },
-      clipboard: {
-        copiedButtonConfig: 'Đã sao chép cấu hình nút "{label}"',
-        unnamed: 'Không tên',
-        pastedSuccess: 'Đã dán cấu hình thành công!',
-      },
-      io: {
-        exportSuccess: 'Đã xuất cấu hình ra file JSON.',
-        exportError: 'Export lỗi: {error}',
-        importSuccess: 'Đã nạp cấu hình từ "{file}".',
-        importError: 'Import lỗi: {error}',
-      },
-      sync: {
-        synced: 'Đã đồng bộ!',
-        syncedLocally: 'Đã đồng bộ cục bộ',
       },
     },
   },
@@ -278,14 +274,6 @@ const zoomModalPayload = ref('');
 const zoomModalQrSvg = ref('');
 const zoomModalImageSrc = ref('');
 const zoomModalCopyHint = ref('');
-
-// --- Checklist & Toast ---
-const FIRST_RUN_KEY = 'dashboard:first-run-dismissed';
-const firstRunDismissed = ref(localStorage.getItem(FIRST_RUN_KEY) === 'true');
-const dismissFirstRun = () => {
-  firstRunDismissed.value = true;
-  localStorage.setItem(FIRST_RUN_KEY, 'true');
-};
 
 const dismissToast = () => {
   layoutStore.lastToast = null;
@@ -1172,22 +1160,10 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="cyber-dashboard h-screen w-screen flex flex-col p-6 overflow-hidden gap-6 antialiased select-none relative"
+    class="cyber-dashboard h-screen w-screen flex flex-col p-4 overflow-hidden gap-4 antialiased select-none relative"
     :style="containerStyle"
   >
-    <!-- Ambient background glows -->
-    <div
-      class="pointer-events-none absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full bg-cyan-500/3 blur-[150px]"
-    />
-    <div
-      class="pointer-events-none absolute bottom-0 right-1/4 w-[500px] h-[500px] rounded-full bg-fuchsia-500/3 blur-[130px]"
-    />
-
-    <!-- Scanline overlay (subtle) -->
-    <div class="dashboard-scanline fixed inset-0 pointer-events-none opacity-[0.015]" />
-
-    <!-- Error toast (Enigo / shortcut failures) -->
-    <!-- Error toast (Enigo / shortcut failures) -->
+    <!-- Error toast -->
     <ErrorToast
       :last-toast="layoutStore.lastToast"
       :toast-needs-accessibility="toastNeedsAccessibility"
@@ -1195,7 +1171,7 @@ onUnmounted(() => {
       @scroll-to-accessibility="scrollToAccessibilityRecovery"
     />
 
-    <!-- Top Nav HUD Header -->
+    <!-- 1. Top Bar -->
     <TopNavHudHeader
       :server-ip="serverIp"
       :server-port="serverPort"
@@ -1228,12 +1204,9 @@ onUnmounted(() => {
       @probe-permission="probePermission"
     />
 
-    <!-- First-Run Checklist Card -->
-    <FirstRunChecklist :first-run-dismissed="firstRunDismissed" @dismiss="dismissFirstRun" />
-
-    <!-- Main Content -->
-    <div class="flex flex-1 overflow-hidden gap-6">
-      <!-- Left Sidebar -->
+    <!-- 3-Zone Studio Workspace -->
+    <div class="flex flex-1 overflow-hidden gap-4">
+      <!-- Left Panel: Pages, Grid Size, Devices & QR -->
       <LeftSideBar
         v-model:selected-button-id="selectedButtonId"
         :server-ip="serverIp"
@@ -1245,18 +1218,26 @@ onUnmounted(() => {
         :ws-bind-error="wsBindError"
         :web-bind-error="webBindError"
         :saved-server-config="savedServerConfig"
-        :is-mac="isMac"
+        :active-connections-count="activeConnectionsCount"
+        :client-device-name="clientDeviceName"
         @open-zoom-modal="openZoomModal"
-        @open-app-picker="appPickerOpen = true"
         @open-guide-center="openGuide"
       />
 
-      <!-- Right Preview -->
+      <!-- Center Area: Deck Canvas -->
       <MainPreview
         :selected-button-id="selectedButtonId"
         :client-device-size="clientDeviceSize"
         :client-device-name="clientDeviceName"
         @select-button="selectButton"
+      />
+
+      <!-- Right Panel: Button Inspector -->
+      <ButtonInspector
+        :selected-button-id="selectedButtonId"
+        :is-mac="isMac"
+        @open-app-picker="appPickerOpen = true"
+        @open-guide-center="openGuide"
       />
     </div>
 

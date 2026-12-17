@@ -3,17 +3,16 @@ import { ref } from 'vue';
 export type ThemeName = 'cyber' | 'midnight' | 'ember' | 'genshin-01';
 
 export const THEMES: Record<ThemeName, { label: string; accentH: number; previewColor: string }> = {
-  cyber: { label: 'Cyber', accentH: 187, previewColor: '#00d4ff' },
-  midnight: { label: 'Midnight', accentH: 271, previewColor: '#a855f7' },
-  ember: { label: 'Ember', accentH: 28, previewColor: '#f97316' },
-  'genshin-01': { label: 'Genshin 01', accentH: 42, previewColor: '#d3bc8e' },
+  cyber: { label: 'Estudio Azul', accentH: 217, previewColor: '#3b82f6' },
+  midnight: { label: 'Medianoche', accentH: 262, previewColor: '#8b5cf6' },
+  ember: { label: 'Ámbar Cálido', accentH: 38, previewColor: '#f59e0b' },
+  'genshin-01': { label: 'Esmeralda', accentH: 158, previewColor: '#10b981' },
 };
 
 export function isValidTheme(name: string | null | undefined): name is ThemeName {
   return typeof name === 'string' && Object.prototype.hasOwnProperty.call(THEMES, name);
 }
 
-// Initialize from localStorage so GridButton computed uses correct hue before onMounted
 const _savedTheme = (() => {
   try {
     return localStorage.getItem('theme');
@@ -21,8 +20,9 @@ const _savedTheme = (() => {
     return null;
   }
 })();
+
 export const currentAccentH = ref<number>(
-  isValidTheme(_savedTheme) ? THEMES[_savedTheme].accentH : 187,
+  isValidTheme(_savedTheme) ? THEMES[_savedTheme].accentH : 217,
 );
 
 export function applyTheme(name: ThemeName): void {

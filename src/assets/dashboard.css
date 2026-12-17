@@ -1,344 +1,210 @@
-/* ========== CYBERPUNK DESIGN SYSTEM ========== */
+/* ========== STUDIO DESIGN SYSTEM (Elgato / Macro Deck / Apple) ========== */
 
 .cyber-dashboard {
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.02) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 100%, rgba(255, 0, 255, 0.015) 0%, transparent 50%),
-    linear-gradient(180deg, #020617 0%, #060b1a 50%, #030712 100%);
-  color: #e2e8f0;
+    radial-gradient(ellipse at 50% -10%, rgba(59, 130, 246, 0.07) 0%, transparent 55%),
+    linear-gradient(180deg, #0b0c0f 0%, #111216 100%);
+  color: #f4f4f5;
+  font-family: 'Montserrat', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-/* --- Panels --- */
+/* --- Elevated Studio Panels --- */
 .cyber-panel {
-  background: rgba(4, 10, 24, 0.75);
-  border: 1px solid rgba(0, 240, 255, 0.06);
+  background: rgba(24, 26, 32, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
-    0 0 0 1px rgba(0, 240, 255, 0.02),
-    0 8px 32px -8px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.01);
+    0 12px 36px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
   border-radius: 16px;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
 }
 
 /* --- Inset containers --- */
 .cyber-inset {
-  background: rgba(2, 8, 20, 0.7);
-  border: 1px solid rgba(0, 240, 255, 0.06);
-  border-radius: 10px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: rgba(11, 12, 15, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 /* --- Section labels --- */
 .cyber-section-title {
   font-size: 11px;
   font-weight: 700;
-  color: #e2e8f0;
+  color: #f4f4f5;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 .cyber-section-desc {
-  font-size: 9px;
-  color: #64748b;
+  font-size: 10px;
+  color: #71717a;
   margin-top: 2px;
 }
 .cyber-input-label {
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94a3b8;
+  color: #a1a1aa;
 }
 
-/* --- S-UX1 typography tiers (min 9/10/11) --- */
+/* --- Typography tiers --- */
 .cyber-text-2xs {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.35;
 }
 .cyber-text-xs {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.4;
 }
 .cyber-text-sm {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 /* --- Dividers --- */
 .cyber-divider {
-  border-top: 1px solid rgba(0, 240, 255, 0.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* --- HUD (IP box) --- */
+/* --- HUD / Pill --- */
 .cyber-hud {
-  background: rgba(2, 8, 20, 0.85);
-  border: 1px solid rgba(0, 240, 255, 0.1);
+  background: rgba(24, 26, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
 }
 
 /* --- Stepper --- */
 .cyber-stepper {
-  background: rgba(2, 8, 20, 0.8);
-  border: 1px solid rgba(0, 240, 255, 0.08);
+  background: rgba(11, 12, 15, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 .cyber-stepper-btn {
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   border: none;
-  color: #94a3b8;
-  transition: all 0.15s;
+  color: #a1a1aa;
+  transition: all 0.15s ease;
   cursor: pointer;
 }
 .cyber-stepper-btn:hover {
-  background: rgba(0, 240, 255, 0.08);
-  color: #22d3ee;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 
 /* --- Tabs --- */
 .cyber-tab-group {
-  background: rgba(2, 8, 20, 0.8);
-  border: 1px solid rgba(0, 240, 255, 0.06);
+  background: rgba(11, 12, 15, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 .cyber-tab-active {
-  background: rgba(0, 240, 255, 0.08);
-  color: #22d3ee;
-  border-radius: 6px;
-  border: 1px solid rgba(0, 240, 255, 0.12);
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.06);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* --- Hex icon bg --- */
+/* --- Brand Badge --- */
 .cyber-hex {
-  background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
   border-radius: 10px;
-  box-shadow: 0 0 16px rgba(6, 182, 212, 0.2);
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
 }
 
 /* --- Icon button --- */
 .cyber-icon-btn {
-  border: 1px solid rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  background: rgba(2, 8, 20, 0.6);
-  transition: all 0.2s;
+  background: rgba(24, 26, 32, 0.85);
+  color: #d4d4d8;
+  transition: all 0.15s ease;
 }
 .cyber-icon-btn:hover {
-  border-color: rgba(0, 240, 255, 0.2);
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.08);
-  background: rgba(0, 240, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 
 /* --- Action button --- */
 .cyber-action-btn {
-  background: rgba(0, 240, 255, 0.06);
-  border: 1px solid rgba(0, 240, 255, 0.15);
-  border-radius: 8px;
-  color: #22d3ee;
-  transition: all 0.2s;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 10px;
+  color: #93c5fd;
+  transition: all 0.15s ease;
 }
 .cyber-action-btn:hover {
-  background: rgba(0, 240, 255, 0.12);
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.1);
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(59, 130, 246, 0.55);
+  color: #ffffff;
 }
 
 /* --- Record button --- */
 .cyber-record-btn {
-  background: rgba(2, 8, 20, 0.8);
+  background: rgba(24, 26, 32, 0.9);
   border: none;
-  border-left: 1px solid rgba(0, 240, 255, 0.08);
-  color: #94a3b8;
-  transition: all 0.2s;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  color: #a1a1aa;
+  transition: all 0.15s ease;
 }
 .cyber-record-btn:hover {
-  color: #22d3ee;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
 }
 .cyber-record-btn--active {
-  background: rgba(192, 38, 211, 0.12);
-  color: #f0abfc;
-  box-shadow: inset 0 0 12px rgba(192, 38, 211, 0.12);
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
 }
 
-/* --- Record input group --- */
+/* --- Input group --- */
 .cyber-input-group {
-  background: rgba(2, 8, 20, 0.8);
-  border: 1px solid rgba(0, 240, 255, 0.08);
+  background: rgba(11, 12, 15, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 /* --- Select dropdown --- */
 .cyber-select {
-  background: rgba(2, 8, 20, 0.9);
-  border: 1px solid rgba(0, 240, 255, 0.08);
+  background: rgba(11, 12, 15, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  color: #cbd5e1;
+  color: #e4e4e7;
   outline: none;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 .cyber-select:focus {
-  border-color: rgba(0, 240, 255, 0.2);
-  box-shadow:
-    0 0 0 1px rgba(0, 240, 255, 0.1),
-    inset 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-color: rgba(59, 130, 246, 0.6);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
 }
 
 /* --- Preset buttons --- */
 .cyber-preset-btn {
-  background: rgba(0, 240, 255, 0.03);
-  border: 1px solid rgba(0, 240, 255, 0.06);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
-  color: #94a3b8;
-  transition: all 0.15s;
+  color: #d4d4d8;
+  transition: all 0.15s ease;
   cursor: pointer;
 }
 .cyber-preset-btn:hover {
-  background: rgba(0, 240, 255, 0.06);
-  border-color: rgba(0, 240, 255, 0.12);
-  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 
-/* --- Icon cell --- */
-.cyber-icon-cell {
-  background: rgba(2, 8, 20, 0.8);
-  border: 1px solid rgba(0, 240, 255, 0.04);
-  border-radius: 8px;
-  color: #64748b;
+/* --- Scrollbars --- */
+.cyber-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
 }
-.cyber-icon-cell:hover {
-  border-color: rgba(0, 240, 255, 0.1);
-  color: #e2e8f0;
-  background: rgba(0, 240, 255, 0.04);
-}
-.cyber-icon-cell--active {
-  border-color: #22d3ee !important;
-  color: #22d3ee !important;
-  background: rgba(0, 240, 255, 0.08) !important;
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.08);
-}
-
-/* --- Empty state --- */
-.cyber-empty {
-  border: 1px dashed rgba(0, 240, 255, 0.08);
-  border-radius: 14px;
-  background: rgba(0, 240, 255, 0.015);
-}
-
-/* --- Input small --- */
-.cyber-input-sm {
-  border: 1px solid rgba(0, 240, 255, 0.06) !important;
-  background: rgba(2, 8, 20, 0.7) !important;
-}
-
-/* --- Modal --- */
-.cyber-modal {
-  background: rgba(4, 10, 24, 0.95);
-  border: 1px solid rgba(0, 240, 255, 0.08);
-  border-radius: 20px;
-  box-shadow:
-    0 0 0 1px rgba(0, 240, 255, 0.03),
-    0 0 60px -8px rgba(0, 240, 255, 0.06),
-    0 20px 60px rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(20px);
-}
-
-/* --- Grid Stream Deck Shell (shared) --- */
-.cyber-shell {
-  background:
-    radial-gradient(ellipse at 50% 0%, var(--theme-shell-top) 0%, transparent 60%),
-    radial-gradient(ellipse at 50% 100%, var(--theme-shell-bottom) 0%, transparent 60%),
-    var(--theme-shell-bg);
-  border: 1px solid var(--theme-shell-border);
-  box-shadow:
-    0 0 0 1px var(--theme-shell-border),
-    0 4px 40px -8px rgba(0, 0, 0, 0.6),
-    0 0 80px -16px var(--theme-shell-top),
-    inset 0 0 40px -16px var(--theme-shell-top);
-  clip-path: var(--theme-shell-clip-path);
-}
-
-.theme-genshin-shell {
-  box-shadow:
-    0 10px 30px -10px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 1px rgba(211, 188, 142, 0.1) !important;
-}
-
-.bg-grid-dot {
-  background-image: radial-gradient(circle, var(--theme-shell-top) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.scanline {
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    var(--theme-shell-top) 2px,
-    var(--theme-shell-top) 3px
-  );
-}
-
-/* Drag ghost placeholder */
-.cyber-ghost {
-  opacity: 0.25;
-  transition: opacity 0.15s;
-}
-
-/* Wrap each draggable grid cell so Sortable item is a plain div, not <button>.
-   Avoids native-button transform/clone quirks in production WebView. */
-.grid-item-wrap {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-}
-.grid-item-wrap:active {
-  cursor: grabbing;
-}
-
-/* Right preview section: no backdrop-filter — creates containing block
-   for position:fixed and breaks Sortable fallback ghost coords. */
-.cyber-panel--no-blur {
-  backdrop-filter: none !important;
-}
-
-/* Dashboard-wide scanline */
-.dashboard-scanline {
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 240, 255, 0.02) 2px,
-    rgba(0, 240, 255, 0.02) 3px
-  );
-}
-
-/* Global cyberpunk scrollbar */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 240, 255, 0.1) transparent;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.1);
-  border-radius: 3px;
-  border: 1px solid rgba(0, 240, 255, 0.04);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 240, 255, 0.2);
-}
-
-::-webkit-scrollbar-track {
+.cyber-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-
-::-webkit-scrollbar-corner {
-  background: transparent;
+.cyber-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+.cyber-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
 }

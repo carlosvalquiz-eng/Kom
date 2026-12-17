@@ -9,20 +9,18 @@ import { Icon } from '@iconify/vue';
 const { t } = useI18n({
   useScope: 'local',
   messages: {
-    en: {
+    es: {
       preview: {
-        modelLabel: 'Realistic touch Stream Desk model',
-        pageNumber: 'Page {number}',
-        removePage: 'Remove page',
-        addNewPage: 'Add new page',
+        modelLabel: 'Vista previa del Deck',
+        pageNumber: 'Página {number}',
+        hint: 'Haz clic en cualquier botón para editarlo o arrastra para reordenar',
       },
     },
-    vi: {
+    en: {
       preview: {
-        modelLabel: 'Mô hình Stream Desk cảm ứng thực tế',
-        pageNumber: 'Trang {number}',
-        removePage: 'Xóa trang',
-        addNewPage: 'Thêm trang mới',
+        modelLabel: 'Deck Preview',
+        pageNumber: 'Page {number}',
+        hint: 'Click any button to edit or drag to reorder',
       },
     },
   },
@@ -52,148 +50,101 @@ const aspectRatio = computed(() => {
   ) {
     return props.clientDeviceSize.width / props.clientDeviceSize.height;
   }
-  return 1.6;
+  return 1.55;
 });
 </script>
 
 <template>
   <section
-    class="cyber-panel cyber-panel--no-blur flex-1 flex flex-col p-4 relative items-center justify-center overflow-hidden"
+    class="flex-1 bg-[#181A20]/55 backdrop-blur-xl border border-white/10 rounded-2xl p-6 relative flex flex-col items-center justify-center overflow-hidden shadow-xl"
   >
-    <span
-      class="absolute top-6 left-8 text-[10px] font-bold uppercase tracking-widest text-cyan-400/50 select-none"
-    >
-      {{ t('preview.modelLabel') }}
-      {{ props.clientDeviceName ? `(${props.clientDeviceName})` : '' }}
-    </span>
-
-    <!-- Cyberpunk Stream Deck Shell -->
+    <!-- Top Subtle Context Label -->
     <div
-      class="cyber-shell max-w-2xl w-full max-h-[80%] flex flex-col p-4 relative"
-      :class="{
-        'theme-genshin-shell': layoutStore.layout.theme === 'genshin-01',
-      }"
+      class="absolute top-4 left-5 right-5 flex items-center justify-between text-[11px] font-medium text-zinc-400 select-none pointer-events-none"
     >
-      <div class="scanline absolute inset-0 pointer-events-none opacity-[0.03]" />
-      <div class="absolute inset-0 pointer-events-none opacity-[0.025] bg-grid-dot" />
+      <span class="inline-flex items-center gap-1.5">
+        <Icon icon="lucide:monitor-smartphone" class="text-xs text-zinc-500" />
+        <span>
+          {{ t('preview.modelLabel') }}
+          <template v-if="props.clientDeviceName"> · {{ props.clientDeviceName }}</template>
+        </span>
+      </span>
+      <span class="text-zinc-500 font-mono text-[10px]">
+        {{ layoutStore.layout.rows }} × {{ layoutStore.layout.cols }}
+      </span>
+    </div>
 
-      <span
-        class="absolute top-2 left-2 w-4 h-4 border-t-[3px] border-l-[3px] border-cyan-500/60 pointer-events-none z-20"
-      />
-      <span
-        class="absolute top-2 right-2 w-4 h-4 border-t-[3px] border-r-[3px] border-fuchsia-500/60 pointer-events-none z-20"
-      />
-      <span
-        class="absolute bottom-2 left-2 w-4 h-4 border-b-[3px] border-l-[3px] border-fuchsia-500/60 pointer-events-none z-20"
-      />
-      <span
-        class="absolute bottom-2 right-2 w-4 h-4 border-b-[3px] border-r-[3px] border-cyan-500/60 pointer-events-none z-20"
-      />
-
-      <!-- Page Tabs CLICK Navigation & Actions Panel -->
+    <!-- Realistic Studio Deck Chassis -->
+    <div
+      class="w-full max-w-2xl bg-[#0B0C0F] border border-white/10 rounded-3xl p-5 shadow-[0_24px_64px_rgba(0,0,0,0.75)] flex flex-col gap-4"
+    >
+      <!-- Active Page Indicator -->
       <div
         v-if="layoutStore.layout.pages"
-        class="flex items-center gap-2 mb-3 z-20 border-b border-slate-800 pb-2 px-1 shrink-0 overflow-x-auto no-scrollbar scroll-smooth"
+        class="flex items-center justify-between border-b border-white/10 pb-3 px-1"
       >
-        <div
-          v-for="(page, idx) in layoutStore.layout.pages"
-          :key="page.id"
-          class="group relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer"
-          :class="
-            layoutStore.currentPageIndex === idx
-              ? 'border-cyan-500/50 bg-cyan-950/20 text-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.15)]'
-              : 'border-slate-800 hover:border-slate-700 bg-slate-900/50 text-slate-400 hover:text-slate-200'
-          "
-          @click="layoutStore.setPage(idx)"
-        >
-          <!-- Rename Input -->
-          <input
-            v-if="page.name !== undefined"
-            :value="page.name"
-            class="bg-transparent border-none text-[10px] font-bold uppercase tracking-wider focus:outline-none p-0 w-16 text-center select-all"
-            :class="layoutStore.currentPageIndex === idx ? 'text-cyan-400' : 'text-slate-400'"
-            @input="layoutStore.renamePage(idx, ($event.target as HTMLInputElement).value)"
-            @click.stop
-          />
-          <span v-else>{{ t('preview.pageNumber', { number: idx + 1 }) }}</span>
-
-          <!-- Remove Page tab button -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <button
-            v-if="layoutStore.layout.pages.length > 1"
-            class="text-xs hover:text-rose-500 transition-colors p-0.5 rounded cursor-pointer"
-            :title="t('preview.removePage')"
-            @click.stop="layoutStore.removePage(idx)"
+            v-for="(page, idx) in layoutStore.layout.pages"
+            :key="page.id"
+            type="button"
+            class="px-3 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer shrink-0"
+            :class="
+              layoutStore.currentPageIndex === idx
+                ? 'bg-white/12 text-white border border-white/15'
+                : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
+            "
+            @click="layoutStore.setPage(idx)"
           >
-            <Icon icon="lucide:x" class="text-[9px]" />
+            {{ page.name || t('preview.pageNumber', { number: idx + 1 }) }}
           </button>
         </div>
-
-        <!-- Add Page Button -->
-        <button
-          class="w-6 h-6 flex items-center justify-center rounded-lg border border-dashed border-slate-700 hover:border-cyan-500/50 text-slate-500 hover:text-cyan-400 bg-slate-900/10 transition-all duration-200 cursor-pointer"
-          :title="t('preview.addNewPage')"
-          @click="layoutStore.addPage()"
-        >
-          <Icon icon="lucide:plus" class="text-xs" />
-        </button>
       </div>
 
+      <!-- Bento Grid Canvas -->
       <div
         :key="layoutStore.currentPage?.id"
         v-draggable="[
           layoutStore.currentButtons,
           {
-            ghostClass: 'cyber-ghost',
-            animation: 200,
+            ghostClass: 'opacity-40',
+            animation: 180,
             forceFallback: true,
             fallbackOnBody: true,
             delay: 100,
             delayOnTouchOnly: true,
-            touchStartThreshold: 5,
-            onUpdate,
+            onUpdate: onUpdate,
           },
         ]"
-        class="preview-grid grid p-1 gap-3 w-full h-[calc(100%-40px)] max-w-full max-h-full items-stretch justify-items-stretch relative z-10 min-h-0 min-w-0"
+        class="grid gap-3 w-full items-stretch justify-items-stretch min-h-[260px]"
         :style="{
           gridTemplateColumns: `repeat(${layoutStore.layout.cols}, minmax(0, 1fr))`,
           gridTemplateRows: `repeat(${layoutStore.layout.rows}, minmax(0, 1fr))`,
-          ...(layoutStore.layout.theme === 'genshin-01'
-            ? {
-                backgroundImage: 'url(/themes/genshin/bg-01.jpg) !important',
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }
-            : {}),
-          aspectRatio,
+          aspectRatio: `${aspectRatio}`,
         }"
       >
         <div
           v-for="btn in layoutStore.currentButtons"
           :key="btn.id"
-          class="grid-item-wrap min-w-0 min-h-0"
+          class="cursor-pointer transition-all duration-150 rounded-2xl"
+          :class="
+            props.selectedButtonId === btn.id
+              ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-[#0B0C0F] scale-[1.01]'
+              : 'hover:ring-1 hover:ring-white/25'
+          "
+          :style="{
+            gridColumn: btn.colSpan === 2 ? 'span 2 / span 2' : 'span 1 / span 1',
+          }"
+          @click="emit('selectButton', btn.id)"
         >
-          <GridButton
-            :button="btn"
-            :selected="selectedButtonId === btn.id"
-            :compact="true"
-            @press="emit('selectButton', btn.id)"
-          />
+          <GridButton :button="btn" :is-preview="true" />
         </div>
       </div>
     </div>
+
+    <!-- Bottom Hint -->
+    <p class="mt-4 text-[11px] text-zinc-500 select-none">
+      {{ t('preview.hint') }}
+    </p>
   </section>
 </template>
-
-<style scoped>
-.preview-grid {
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at 50% 0%, var(--theme-shell-top) 0%, transparent 60%),
-      radial-gradient(ellipse at 50% 100%, var(--theme-shell-bottom) 0%, transparent 60%),
-      var(--theme-shell-bg);
-  }
-}
-</style>

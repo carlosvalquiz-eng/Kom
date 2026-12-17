@@ -50,6 +50,7 @@ const sanitizeButton = (b: any, i: number): ButtonConfig => ({
   commandValue: typeof b?.commandValue === 'string' ? b.commandValue : undefined,
   linkUrl: sanitizeLinkUrl(b?.linkUrl),
   iconSizing: ['normal', 'cover', 'contain', 'fill'].includes(b?.iconSizing) ? b.iconSizing : undefined,
+  colSpan: b?.colSpan === 2 ? 2 : 1,
   genshinFrame: [1, 2, 3, 4].includes(b?.genshinFrame) ? b.genshinFrame : undefined,
 });
 
@@ -90,23 +91,23 @@ const defaultLayout = (): Layout => {
   const buttons: ButtonConfig[] = [
     {
       id: 'btn_1',
-      label: 'Copy',
+      label: 'Copiar',
       icon: 'lucide:copy',
-      backgroundColor: '#334155',
+      backgroundColor: '#27272a',
       actionType: 'shortcut',
       shortcutValue: isMac ? 'Meta+C' : 'Ctrl+C',
     },
     {
       id: 'btn_2',
-      label: 'Paste',
+      label: 'Pegar',
       icon: 'lucide:clipboard',
-      backgroundColor: '#334155',
+      backgroundColor: '#27272a',
       actionType: 'shortcut',
       shortcutValue: isMac ? 'Meta+V' : 'Ctrl+V',
     },
     {
       id: 'btn_3',
-      label: 'Screenshot',
+      label: 'Captura',
       icon: 'lucide:camera',
       backgroundColor: '#2563eb',
       actionType: 'shortcut',
@@ -114,7 +115,7 @@ const defaultLayout = (): Layout => {
     },
     {
       id: 'btn_4',
-      label: 'Search',
+      label: 'Buscar',
       icon: 'lucide:search',
       backgroundColor: '#4f46e5',
       actionType: 'shortcut',
@@ -130,7 +131,7 @@ const defaultLayout = (): Layout => {
     },
     {
       id: 'btn_6',
-      label: 'Volume (+)',
+      label: 'Volumen +',
       icon: 'lucide:volume-2',
       backgroundColor: '#059669',
       actionType: 'media',
@@ -138,7 +139,7 @@ const defaultLayout = (): Layout => {
     },
     {
       id: 'btn_7',
-      label: 'Volume (-)',
+      label: 'Volumen -',
       icon: 'lucide:volume-1',
       backgroundColor: '#059669',
       actionType: 'media',
@@ -154,7 +155,7 @@ const defaultLayout = (): Layout => {
     },
     {
       id: 'btn_9',
-      label: 'Lock screen',
+      label: 'Bloquear',
       icon: 'lucide:lock',
       backgroundColor: '#e11d48',
       actionType: 'shortcut',
@@ -166,15 +167,15 @@ const defaultLayout = (): Layout => {
     rows: 3,
     cols: 3,
     buttons,
-    pages: [{ id: 'page_1', buttons }],
+    pages: [{ id: 'page_1', name: 'Página 1', buttons }],
   };
 };
 
 const createEmptyButton = (pageId: string, index: number): ButtonConfig => ({
   id: `btn_${Date.now()}_${pageId}_${index}`,
-  label: `Button ${index + 1}`,
+  label: `Botón ${index + 1}`,
   icon: 'mdi:button',
-  backgroundColor: '#1e293b',
+  backgroundColor: '#181a20',
   actionType: 'shortcut',
   shortcutValue: 'Ctrl+F1',
 });
@@ -225,7 +226,7 @@ export const useLayoutStore = defineStore('layout', () => {
 
     // Find first empty slot (a button that has icon 'mdi:button' and default styling)
     const targetIdx = page.buttons.findIndex(
-      b => b.icon === 'mdi:button' && b.backgroundColor === '#1e293b' && b.id !== sourceId
+      b => b.icon === 'mdi:button' && (b.backgroundColor === '#181a20' || b.backgroundColor === '#1e293b') && b.id !== sourceId
     );
     if (targetIdx === -1) return false;
 
@@ -335,7 +336,7 @@ export const useLayoutStore = defineStore('layout', () => {
     }
     const newPage: Page = {
       id: pageId,
-      name: `Page ${layout.value.pages.length + 1}`,
+      name: `Página ${layout.value.pages.length + 1}`,
       buttons,
     };
     layout.value.pages.push(newPage);
