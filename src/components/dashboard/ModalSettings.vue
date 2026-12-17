@@ -1,9 +1,23 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Icon } from '@iconify/vue';
 import type { ThemeName } from '../../lib/themes';
 import { i18n, setLocale, type SupportedLocale } from '../../i18n';
+import {
+  getGroqApiKey,
+  setGroqApiKey,
+  getKomAiModel,
+  setKomAiModel,
+  type KomAiModel,
+} from '../../lib/komAi';
+import {
+  getSpanishVoices,
+  getSelectedVoiceUri,
+  setSelectedVoiceUri,
+  speakText,
+} from '../../lib/komVoice';
+import { useKomAgentStore } from '../../stores/komAgent';
 
 type SettingsTabId = 'general' | 'connection' | 'backup';
 
@@ -58,6 +72,52 @@ const emit = defineEmits<{
 }>();
 
 const activeTab = ref<SettingsTabId>('general');
+const komAgent = useKomAgentStore();
+const groqKeyDraft = ref(getGroqApiKey());
+const komModel = ref<KomAiModel>(getKomAiModel());
+const spanishVoices = ref<SpeechSynthesisVoice[]>([]);
+const selectedVoiceUri = ref(getSelectedVoiceUri());
+
+const refreshVoices = () => {
+  spanishVoices.value = getSpanishVoices();
+};
+
+onMounted(() => {
+  refreshVoices();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = refreshVoices;
+  }
+});
+
+const saveGroqKey = () => {
+  setGroqApiKey(groqKeyDraft.value);
+};
+
+const onModelChange = () => {
+  setKomAiModel(komModel.value);
+};
+
+const onVoiceChange = () => {
+  setSelectedVoiceUri(selectedVoiceUri.value);
+};
+
+const testKomVoice = () => {
+  speakText(
+    'Hola, soy KOM y estoy listo para ayudarte.',
+    {
+      onStart: () => {
+        komAgent.state = 'speaking';
+      },
+      onEnd: () => {
+        komAgent.state = 'idle';
+      },
+      onError: () => {
+        komAgent.state = 'idle';
+      },
+    },
+    true,
+  );
+};
 const activeLocale = computed<SupportedLocale>({
   get: () => i18n.global.locale.value as SupportedLocale,
   set: (value) => setLocale(value),
@@ -302,6 +362,87 @@ const { t } = useI18n({
                 >
                   {{ t('general.themePureBlack') }}
                 </button>
+              </div>
+            </div>
+
+            <!-- Agente KOM (IA y Voz) -->
+            <div class="p-4 rounded-xl bg-[#0B0C0F]/70 border border-white/10 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-xs font-semibold text-white">Agente KOM (IA y Voz)</h3>
+                  <p class="text-[11px] text-zinc-400 mt-0.5">
+                    Conecta con Groq gratis y configura la voz nativa en español.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors"
+                  :class="
+                    komAgent.voiceEnabled
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                      : 'bg-white/5 border-white/10 text-zinc-300'
+                  "
+                  @click="komAgent.setVoice(!komAgent.voiceEnabled)"
+                >
+                  {{ komAgent.voiceEnabled ? 'Voz activa' : 'Silenciada' }}
+                </button>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="text-[11px] font-medium text-zinc-300">Groq API Key</label>
+                  <button
+                    type="button"
+                    class="text-[10px] text-blue-400 hover:underline cursor-pointer"
+                    @click="emit('openExternalLink', 'https://console.groq.com/keys')"
+                  >
+                    Obtener clave gratis en console.groq.com/keys
+                  </button>
+                </div>
+                <input
+                  v-model="groqKeyDraft"
+                  type="password"
+                  placeholder="gsk_..."
+                  class="w-full px-3 py-2 rounded-xl bg-[#181A20] border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-blue-500/60"
+                  @input="saveGroqKey"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[11px] font-medium text-zinc-400">Modelo IA</label>
+                  <select
+                    v-model="komModel"
+                    class="cyber-select px-3 py-1.5 text-xs"
+                    @change="onModelChange"
+                  >
+                    <option value="llama-3.1-8b-instant">Llama 3.1 8B (Rápido)</option>
+                    <option value="llama-3.3-70b-versatile">Llama 3.3 70B (Versátil)</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <label class="text-[11px] font-medium text-zinc-400">Voz en español</label>
+                  <div class="flex items-center gap-1.5">
+                    <select
+                      v-model="selectedVoiceUri"
+                      class="cyber-select flex-1 min-w-0 px-2.5 py-1.5 text-xs"
+                      @change="onVoiceChange"
+                    >
+                      <option value="">Automática (es)</option>
+                      <option v-for="v in spanishVoices" :key="v.voiceURI" :value="v.voiceURI">
+                        {{ v.name }} ({{ v.lang }})
+                      </option>
+                    </select>
+                    <button
+                      type="button"
+                      class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
+                      @click="testKomVoice"
+                    >
+                      Probar voz
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </template>

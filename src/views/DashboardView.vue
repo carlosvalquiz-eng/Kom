@@ -25,7 +25,9 @@ import ButtonInspector from '../components/dashboard/ButtonInspector.vue';
 import ModalSettings from '../components/dashboard/ModalSettings.vue';
 import ErrorToast from '../components/dashboard/ErrorToast.vue';
 import QrZoomModal from '../components/dashboard/QrZoomModal.vue';
+import KomChatPopover from '../components/KomChatPopover.vue';
 import type { KomMascotState } from '../components/KomMascot.vue';
+import { useKomAgentStore } from '../stores/komAgent';
 
 interface ServerConfig {
   wsPort: number;
@@ -109,6 +111,7 @@ interface InputPermissionDiagnostics {
 }
 
 const layoutStore = useLayoutStore();
+const komAgent = useKomAgentStore();
 
 const { t } = useI18n({
   useScope: 'local',
@@ -303,6 +306,11 @@ const mascotState = computed<KomMascotState>(() => {
 
 // --- Connection & Server State ---
 const activeConnectionsCount = ref(0);
+watch(activeConnectionsCount, (next, prev) => {
+  if (next > prev && next > 0) {
+    komAgent.say('Dispositivo conectado', 'happy');
+  }
+});
 const wsReady = ref(false);
 const runningWsPort = ref<number | null>(null);
 const wsBindError = ref<ListenerBindError | null>(null);
@@ -1192,6 +1200,9 @@ onUnmounted(() => {
       @dismiss="dismissToast"
       @scroll-to-accessibility="scrollToAccessibilityRecovery"
     />
+
+    <!-- Floating KOM AI & Voice Panel -->
+    <KomChatPopover />
 
     <!-- 1. Top Bar -->
     <TopNavHudHeader

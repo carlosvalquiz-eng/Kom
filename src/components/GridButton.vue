@@ -7,9 +7,11 @@ import { useConnectionStore } from '../stores/connection';
 import { createTapTracker } from '../lib/tapTracker';
 import StudioIcon from './StudioIcon.vue';
 import KomMascot, { type KomMascotState } from './KomMascot.vue';
+import { useKomAgentStore } from '../stores/komAgent';
 
 const layoutStore = useLayoutStore();
 const connectionStore = useConnectionStore();
+const komAgent = useKomAgentStore();
 
 const props = defineProps<{
   button: ButtonConfig;
@@ -30,6 +32,7 @@ const isMonitor = computed(() => props.button.buttonKind === 'monitor');
 const isMascot = computed(() => props.button.buttonKind === 'mascot');
 
 const mascotState = computed<KomMascotState>(() => {
+  if (komAgent.state !== 'idle') return komAgent.state;
   if (layoutStore.lastToast?.kind === 'error' && Date.now() - layoutStore.lastToast.at < 4000) {
     return 'error';
   }
@@ -94,6 +97,10 @@ function onPointerCancel(e: PointerEvent) {
 
 function handleClick() {
   if (tap.isClickEcho(Date.now())) return;
+  if (isMascot.value && !props.isPreview) {
+    komAgent.togglePopover();
+    return;
+  }
   emit('press', props.button);
 }
 </script>

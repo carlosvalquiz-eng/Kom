@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { KomMascotState } from '../stores/komAgent';
 
-export type KomMascotState = 'idle' | 'happy' | 'thinking' | 'error';
+export type { KomMascotState };
 
 const props = withDefaults(
   defineProps<{
@@ -22,6 +23,8 @@ const accentColor = computed(() => {
       return '#10b981';
     case 'thinking':
       return '#3b82f6';
+    case 'speaking':
+      return '#38bdf8';
     case 'error':
       return '#f43f5e';
     default:
@@ -35,6 +38,8 @@ const shellTint = computed(() => {
       return '#064e3b';
     case 'thinking':
       return '#1e3a8a';
+    case 'speaking':
+      return '#0c4a6e';
     case 'error':
       return '#881337';
     default:
@@ -45,11 +50,17 @@ const shellTint = computed(() => {
 
 <template>
   <div
-    class="kom-mascot inline-flex items-center justify-center select-none"
+    class="kom-mascot relative inline-flex items-center justify-center select-none"
     :class="`kom-mascot--${state}`"
     :style="{ width: `${size}px`, height: `${size}px` }"
   >
-    <svg viewBox="0 0 64 64" class="w-full h-full overflow-visible">
+    <!-- Minimalist pulse ring when speaking -->
+    <span
+      v-if="state === 'speaking'"
+      class="kom-speaking-ring absolute inset-0 rounded-full border-2 border-sky-400/70 pointer-events-none"
+    />
+
+    <svg viewBox="0 0 64 64" class="w-full h-full overflow-visible relative z-10">
       <defs>
         <linearGradient :id="bodyGradientId" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" :stop-color="shellTint" stop-opacity="1" />
@@ -66,7 +77,7 @@ const shellTint = computed(() => {
         rx="20"
         :fill="`url(#${bodyGradientId})`"
         :stroke="accentColor"
-        stroke-opacity="0.45"
+        stroke-opacity="0.55"
         stroke-width="2"
         class="transition-colors duration-300"
       />
@@ -91,14 +102,14 @@ const shellTint = computed(() => {
         stroke-width="1"
       />
 
-      <!-- State: IDLE (blinking eyes) -->
+      <!-- State: IDLE -->
       <g v-if="state === 'idle'" class="kom-eyes-idle">
         <rect x="21" y="27" width="6" height="8" rx="3" :fill="accentColor" />
         <rect x="37" y="27" width="6" height="8" rx="3" :fill="accentColor" />
       </g>
 
-      <!-- State: HAPPY (^ ^ green) -->
-      <g v-else-if="state === 'happy'" class="kom-eyes-happy">
+      <!-- State: HAPPY -->
+      <g v-else-if="state === 'happy'">
         <path
           d="M20 33 Q24 26 28 33"
           fill="none"
@@ -115,8 +126,17 @@ const shellTint = computed(() => {
         />
       </g>
 
-      <!-- State: THINKING (spinning star/spark eyes blue) -->
-      <g v-else-if="state === 'thinking'" class="kom-eyes-thinking">
+      <!-- State: SPEAKING (eyes + animated voice wave bars) -->
+      <g v-else-if="state === 'speaking'">
+        <rect x="21" y="25" width="5" height="5" rx="2.5" :fill="accentColor" />
+        <rect x="38" y="25" width="5" height="5" rx="2.5" :fill="accentColor" />
+        <rect x="25" y="34" width="3" height="5" rx="1.5" :fill="accentColor" class="kom-bar-1" />
+        <rect x="30.5" y="32" width="3" height="8" rx="1.5" :fill="accentColor" class="kom-bar-2" />
+        <rect x="36" y="34" width="3" height="5" rx="1.5" :fill="accentColor" class="kom-bar-3" />
+      </g>
+
+      <!-- State: THINKING -->
+      <g v-else-if="state === 'thinking'">
         <g transform="translate(24, 31)">
           <path
             d="M0 -5 L1.4 -1.4 L5 0 L1.4 1.4 L0 5 L-1.4 1.4 L-5 0 L-1.4 -1.4 Z"
@@ -133,7 +153,7 @@ const shellTint = computed(() => {
         </g>
       </g>
 
-      <!-- State: ERROR (x x rose) -->
+      <!-- State: ERROR -->
       <g v-else>
         <path
           d="M21 27 L27 35 M27 27 L21 35"
@@ -166,6 +186,21 @@ const shellTint = computed(() => {
 .kom-spin {
   animation: komSpin 1.4s linear infinite;
 }
+.kom-speaking-ring {
+  animation: komPulseRing 1.2s ease-out infinite;
+}
+.kom-bar-1 {
+  transform-origin: 26.5px 36.5px;
+  animation: komVoiceBar 0.45s ease-in-out infinite alternate;
+}
+.kom-bar-2 {
+  transform-origin: 32px 36px;
+  animation: komVoiceBar 0.35s ease-in-out infinite alternate-reverse;
+}
+.kom-bar-3 {
+  transform-origin: 37.5px 36.5px;
+  animation: komVoiceBar 0.5s ease-in-out infinite alternate;
+}
 
 @keyframes komBlink {
   0%,
@@ -197,6 +232,26 @@ const shellTint = computed(() => {
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes komPulseRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+@keyframes komVoiceBar {
+  0% {
+    transform: scaleY(0.45);
+  }
+  100% {
+    transform: scaleY(1.25);
   }
 }
 </style>

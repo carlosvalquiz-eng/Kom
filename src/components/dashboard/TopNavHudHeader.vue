@@ -2,6 +2,9 @@
 import { Icon } from '@iconify/vue';
 import { useI18n } from 'vue-i18n';
 import KomMascot, { type KomMascotState } from '../KomMascot.vue';
+import { useKomAgentStore } from '../../stores/komAgent';
+
+const komAgent = useKomAgentStore();
 
 const { t } = useI18n({
   useScope: 'local',
@@ -78,10 +81,10 @@ const emit = defineEmits<{
       <button
         type="button"
         class="p-0.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-        title="KOM"
-        @click="emit('pokeMascot')"
+        title="Hablar con KOM"
+        @click="komAgent.togglePopover()"
       >
-        <KomMascot :state="mascotState || 'idle'" :size="38" />
+        <KomMascot :state="komAgent.state !== 'idle' ? komAgent.state : (mascotState || 'idle')" :size="38" />
       </button>
       <div class="flex flex-col leading-tight truncate">
         <span class="text-sm font-extrabold tracking-tight text-white truncate">

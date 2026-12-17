@@ -6,6 +6,7 @@ import { useConnectionStore } from '../stores/connection';
 import { useLayoutStore } from '../stores/layout';
 import { useSettingsStore } from '../stores/settings';
 import GridArea from '../components/GridArea.vue';
+import KomChatPopover from '../components/KomChatPopover.vue';
 import { Icon } from '@iconify/vue';
 import { acquireWakeLock, releaseWakeLock, isWakeLockActive } from '../lib/wakelock';
 import { unlockAudio } from '../lib/clicksound';
@@ -1179,5 +1180,7 @@ onUnmounted(() => {
         </button>
       </div>
     </Teleport>
+
+    <KomChatPopover />
   </div>
 </template>
