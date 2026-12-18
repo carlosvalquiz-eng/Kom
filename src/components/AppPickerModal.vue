@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onUnmounted } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
 import type { InstalledApp } from '../types';
 import { Icon } from '@iconify/vue';
 import Fuse from 'fuse.js';
@@ -168,10 +169,28 @@ function loadCacheAndBootstrap() {
   }
 }
 
-function selectApp(app: InstalledApp) {
+async function selectApp(app: InstalledApp) {
   addRecent(app.path);
-  emit('select', app.path);
-  emit('selectApp', app);
+  let resolvedIcon = app.icon;
+  if (resolvedIcon && !resolvedIcon.startsWith('data:') && !resolvedIcon.startsWith('studio:')) {
+    const looksLikeLocalPath = /^[a-zA-Z]:[\\/]/.test(resolvedIcon) || resolvedIcon.startsWith('/') || resolvedIcon.includes('\\');
+    if (looksLikeLocalPath) {
+      let extracted: string | null = null;
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        try {
+          extracted = await invoke<string | null>('extract_app_icon', {
+            path: resolvedIcon || app.path,
+          });
+        } catch {
+          extracted = null;
+        }
+      }
+      resolvedIcon = extracted && extracted.startsWith('data:') ? extracted : 'lucide:app-window';
+    }
+  }
+  const finalApp: InstalledApp = { ...app, icon: resolvedIcon };
+  emit('select', finalApp.path);
+  emit('selectApp', finalApp);
   close();
 }
 

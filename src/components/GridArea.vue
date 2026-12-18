@@ -11,7 +11,6 @@ import {
   getEffectiveCols,
   getEffectiveRows,
   computeActualRows,
-  computeCellSize,
 } from '../lib/gridLayout';
 import type { DisplayFitMode } from '../stores/settings';
 
@@ -29,8 +28,8 @@ const isCover = computed(() => fitMode.value === 'cover');
 
 const scrollerRef = ref<HTMLElement | null>(null);
 const gridZoneRef = ref<HTMLElement | null>(null);
-const innerWidth = ref(0);
-const innerHeight = ref(0);
+const innerWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 800);
+const innerHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 400);
 const GAP = GRID_GAP;
 
 const isLandscape = computed(() => innerWidth.value > innerHeight.value);
@@ -53,16 +52,6 @@ const effectiveRows = computed(() =>
 
 const actualRowsForPage = (buttons: any[]) =>
   computeActualRows(buttons, effectiveCols.value, effectiveRows.value);
-
-const cellSizeForPage = (buttons: any[]) =>
-  computeCellSize(
-    buttons,
-    effectiveCols.value,
-    effectiveRows.value,
-    innerWidth.value,
-    innerHeight.value,
-    GAP,
-  );
 
 let resizeObserver: ResizeObserver | null = null;
 
@@ -193,10 +182,11 @@ watch(fitMode, () => {
 
 <template>
   <div class="w-full h-full flex flex-col min-h-0 min-w-0 select-none overflow-hidden">
-      <!-- Inner Grid Zone (measured by ResizeObserver) -->
+    <!-- Inner Grid Zone (measured by ResizeObserver) -->
     <div
       ref="gridZoneRef"
-      class="w-full h-full p-2 flex items-center justify-center overflow-hidden"
+      class="w-full h-full p-2.5 flex items-center justify-center overflow-hidden"
+      style="padding-left: max(0.625rem, env(safe-area-inset-left)); padding-right: max(0.625rem, env(safe-area-inset-right));"
     >
       <div
         ref="scrollerRef"
@@ -213,12 +203,12 @@ watch(fitMode, () => {
             class="snap-page flex-none w-full h-full flex items-center justify-center"
           >
             <div
-              class="grid w-full h-full place-content-center items-stretch justify-items-stretch min-h-0 min-w-0"
+              class="grid w-full h-full items-stretch justify-items-stretch min-h-0 min-w-0"
               :style="{
                 gap: `${GAP}px`,
-                gridTemplateColumns: `repeat(${effectiveCols}, ${cellSizeForPage(page.buttons)}px)`,
-                gridTemplateRows: `repeat(${actualRowsForPage(page.buttons)}, ${cellSizeForPage(page.buttons)}px)`,
-                gridAutoRows: `${cellSizeForPage(page.buttons)}px`,
+                gridTemplateColumns: `repeat(${effectiveCols}, minmax(0, 1fr))`,
+                gridTemplateRows: `repeat(${actualRowsForPage(page.buttons)}, minmax(0, 1fr))`,
+                gridAutoRows: 'minmax(0, 1fr)',
                 gridAutoFlow: 'dense',
               }"
             >
@@ -315,11 +305,5 @@ watch(fitMode, () => {
 :deep(.cyber-ghost) {
   opacity: 0.25;
   transition: opacity 0.15s;
-}
-
-.theme-genshin-shell {
-  box-shadow:
-    0 10px 30px -10px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 1px rgba(211, 188, 142, 0.1) !important;
 }
 </style>

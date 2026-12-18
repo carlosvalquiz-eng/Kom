@@ -5,7 +5,7 @@
 /* ─── Studio Theme Tokens (Apple / Elgato / Macro Deck aesthetic) ─── */
 :root,
 :root[data-theme='cyber'] {
-  --theme-bg: #0b0c0f;
+  --theme-bg: #09090b;
   --theme-btn-bg: rgba(24, 26, 32, 0.96);
   --theme-btn-hover: rgba(34, 37, 46, 0.98);
   --theme-accent: #3b82f6;
@@ -22,7 +22,7 @@
 }
 
 :root[data-theme='midnight'] {
-  --theme-bg: #0b0c0f;
+  --theme-bg: #09090b;
   --theme-btn-bg: rgba(24, 24, 34, 0.96);
   --theme-btn-hover: rgba(34, 34, 48, 0.98);
   --theme-accent: #8b5cf6;
@@ -39,7 +39,7 @@
 }
 
 :root[data-theme='ember'] {
-  --theme-bg: #0b0c0f;
+  --theme-bg: #09090b;
   --theme-btn-bg: rgba(28, 25, 23, 0.96);
   --theme-btn-hover: rgba(40, 36, 33, 0.98);
   --theme-accent: #f59e0b;
@@ -55,27 +55,10 @@
   --theme-shell-bg: linear-gradient(180deg, #171513 0%, #0e0d0c 100%);
 }
 
-:root[data-theme='genshin-01'] {
-  --theme-bg: #0b0c0f;
-  --theme-btn-bg: rgba(22, 28, 26, 0.96);
-  --theme-btn-hover: rgba(30, 40, 36, 0.98);
-  --theme-accent: #10b981;
-  --theme-corner-a: transparent;
-  --theme-corner-b: transparent;
-  --theme-shell-top: rgba(16, 185, 129, 0.05);
-  --theme-shell-bottom: rgba(0, 0, 0, 0.25);
-  --theme-shell-border: rgba(255, 255, 255, 0.1);
-  --theme-btn-radius: 16px;
-  --theme-font-family: 'Montserrat', 'Inter', system-ui, -apple-system, sans-serif;
-  --theme-clip-path: none;
-  --theme-shell-clip-path: none;
-  --theme-shell-bg: linear-gradient(180deg, #121715 0%, #0c0f0e 100%);
-}
-
 html,
 body {
   font-family: var(--theme-font-family);
-  background-color: #0b0c0f;
+  background-color: #09090b;
   color: #f4f4f5;
 }
 

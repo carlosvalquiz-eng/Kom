@@ -289,6 +289,12 @@ const handleAppSelected = (app: { name: string; path: string; icon?: string }) =
     selectedButton.value.label = app.name;
   }
   if (app.icon) {
+    const isLocalPath = /^[a-zA-Z]:[\\/]/.test(app.icon) || app.icon.startsWith('/') || app.icon.includes('\\');
+    if (isLocalPath && !app.icon.startsWith('data:')) {
+      selectedButton.value.icon = 'lucide:app-window';
+      layoutStore.updateLayout({ ...layoutStore.layout });
+      return;
+    }
     selectedButton.value.icon = app.icon;
     const img = new Image();
     img.onload = () => {
@@ -1209,17 +1215,9 @@ onMounted(async () => {
 });
 
 const containerStyle = computed(() => {
-  const isGenshin = layoutStore.layout.theme === 'genshin-01';
   return {
-    // paddingTop: 'env(safe-area-inset-top)',
-    // paddingBottom: 'env(safe-area-inset-bottom)',
-    // height: 'calc(var(--vh, 1vh) * 100)',
-    backgroundColor: isGenshin ? 'transparent' : 'var(--theme-bg)',
-    backgroundImage: isGenshin ? "url('/themes/genshin/bg-02.jpg')" : 'none',
-    backgroundSize: isGenshin ? 'cover' : 'auto',
-    backgroundPosition: isGenshin ? 'center' : 'unset',
-    backgroundRepeat: isGenshin ? 'no-repeat' : 'unset',
-    backgroundAttachment: isGenshin ? 'fixed' : 'unset',
+    backgroundColor: '#09090B',
+    backgroundImage: 'none',
   };
 });
 

@@ -103,6 +103,11 @@ class MainActivity : TauriActivity() {
   // ActivityInfo.SCREEN_ORIENTATION_* constant matching ANDROID_ORIENTATION in
   // ClientView.vue (-1 unspecified, 0 landscape, 1 portrait, 8 reverse-landscape).
   override fun onWebViewCreate(webView: WebView) {
+    webView.settings.apply {
+      javaScriptEnabled = true
+      domStorageEnabled = true
+      mediaPlaybackRequiresUserGesture = false
+    }
     webView.addJavascriptInterface(OrientationBridge(), "AndroidOrientation")
     webView.addJavascriptInterface(WifiLockBridge(), "AndroidWifiLock")
     webView.addJavascriptInterface(ScreenBridge(), "AndroidScreen")

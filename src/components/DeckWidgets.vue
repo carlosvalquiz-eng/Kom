@@ -325,7 +325,7 @@ const embedSrc = computed(() => {
   try {
     const u = new URL(raw);
     let ytId: string | null = null;
-    if (u.hostname.includes('youtube.com')) {
+    if (u.hostname.includes('youtube.com') || u.hostname.includes('youtube-nocookie.com')) {
       if (u.searchParams.get('v')) ytId = u.searchParams.get('v');
       else if (u.pathname.startsWith('/shorts/')) ytId = u.pathname.split('/')[2] || null;
       else if (u.pathname.startsWith('/embed/')) ytId = u.pathname.split('/')[2] || null;
@@ -333,7 +333,7 @@ const embedSrc = computed(() => {
       ytId = u.pathname.replace(/^\//, '').split('/')[0] || null;
     }
     if (ytId) {
-      return `https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1`;
+      return `https://www.youtube-nocookie.com/embed/${ytId}?rel=0&playsinline=1`;
     }
     return raw;
   } catch {
@@ -632,6 +632,7 @@ onUnmounted(() => {
       :src="embedSrc"
       class="absolute inset-0 w-full h-full border-0 z-10 pointer-events-auto"
       style="position: absolute; inset: 0; width: 100%; height: 100%;"
+      referrerpolicy="strict-origin-when-cross-origin"
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
       allowfullscreen
     />

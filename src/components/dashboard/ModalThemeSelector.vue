@@ -33,16 +33,8 @@ const emit = defineEmits<{
           'bg-gradient-to-b from-[#050a14] to-[#02050c]': name === 'cyber',
           'bg-gradient-to-b from-[#0a0012] to-[#10041c]': name === 'midnight',
           'bg-gradient-to-b from-[#100804] to-[#1a0c06]': name === 'ember',
-          'bg-slate-900': name === 'genshin-01',
         }"
       >
-        <!-- For Genshin: show a mini background image thumbnail -->
-        <div
-          v-if="name === 'genshin-01'"
-          class="absolute inset-0 bg-cover bg-center opacity-60 pointer-events-none"
-          style="background-image: url('/themes/genshin/bg-01.jpg')"
-        />
-
         <!-- Mini Button Mockups -->
         <div class="relative z-10 grid grid-cols-3 gap-1">
           <div
@@ -54,16 +46,6 @@ const emit = defineEmits<{
               'border border-purple-500 shadow-[0_0_3px_rgba(168,85,247,0.4)]': name === 'midnight',
               'border border-orange-500 shadow-[0_0_3px_rgba(249,115,22,0.4)]': name === 'ember',
             }"
-            :style="
-              name === 'genshin-01'
-                ? {
-                    border: '2px solid transparent',
-                    borderImageSource: 'url(\'/themes/genshin/frame-01.png\')',
-                    borderImageSlice: '160 fill',
-                    borderImageRepeat: 'stretch',
-                  }
-                : {}
-            "
           />
         </div>
       </div>

@@ -755,6 +755,88 @@ fn list_installed_apps() -> Vec<InstalledApp> {
 }
 
 #[tauri::command]
+fn extract_app_icon(path: String) -> Option<String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        use std::process::Command;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+        let trimmed = path.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        // Strip surrounding quotes and trailing args or ",0" icon index.
+        let unquoted = if trimmed.starts_with('"') {
+            trimmed.split('"').nth(1).unwrap_or(trimmed).trim()
+        } else {
+            trimmed
+        };
+        let without_index = unquoted
+            .rsplit_once(',')
+            .map(|(base, _)| base.trim())
+            .unwrap_or(unquoted);
+        let exe_only = if std::path::Path::new(without_index).exists() {
+            without_index.to_string()
+        } else {
+            without_index
+                .split_whitespace()
+                .next()
+                .unwrap_or(without_index)
+                .to_string()
+        };
+        if exe_only.is_empty() || !std::path::Path::new(&exe_only).exists() {
+            return None;
+        }
+
+        let script = r#"$ErrorActionPreference='SilentlyContinue';
+$p=$env:KOM_ICON_TARGET;
+if(-not $p -or -not (Test-Path -LiteralPath $p)){exit 1}
+$ext=[System.IO.Path]::GetExtension($p).ToLowerInvariant();
+if($ext -eq '.png'){
+  $bytes=[System.IO.File]::ReadAllBytes($p);
+  if($bytes.Length -gt 0){
+    Write-Output ('data:image/png;base64,' + [Convert]::ToBase64String($bytes));
+    exit 0
+  }
+}
+Add-Type -AssemblyName System.Drawing;
+$ico=[System.Drawing.Icon]::ExtractAssociatedIcon($p);
+if(-not $ico){exit 1}
+$bmp=$ico.ToBitmap();
+$ms=New-Object System.IO.MemoryStream;
+$bmp.Save($ms,[System.Drawing.Imaging.ImageFormat]::Png);
+$b64=[Convert]::ToBase64String($ms.ToArray());
+$ms.Dispose();
+$bmp.Dispose();
+$ico.Dispose();
+if($b64){Write-Output ('data:image/png;base64,' + $b64)}"#;
+
+        let out = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .env("KOM_ICON_TARGET", &exe_only)
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .ok()?;
+
+        if !out.status.success() {
+            return None;
+        }
+        let result = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if result.starts_with("data:image/png;base64,") {
+            Some(result)
+        } else {
+            None
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+        None
+    }
+}
+
+#[tauri::command]
 fn read_clipboard_files() -> Result<Vec<String>, String> {
     #[cfg(target_os = "windows")]
     {
@@ -1439,6 +1521,7 @@ pub fn run() {
             probe_input_permission,
             get_input_permission_diagnostics,
             list_installed_apps,
+            extract_app_icon,
             resolve_shortcut,
             read_clipboard_files,
             open_external_link

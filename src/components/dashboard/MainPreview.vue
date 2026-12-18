@@ -177,6 +177,9 @@ const onDragStart = (idx: number, e: DragEvent) => {
 const onDragOver = (idx: number, e: DragEvent) => {
   if (isTestMode.value || dragFromIndex.value === null) return;
   e.preventDefault();
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = 'move';
+  }
   dragOverIndex.value = idx;
 };
 

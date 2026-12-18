@@ -282,6 +282,7 @@ function handleClick() {
       <img
         v-if="button.icon?.startsWith('data:')"
         :src="button.icon"
+        draggable="false"
         class="transition-transform duration-150 group-hover:scale-105 pointer-events-none select-none rounded-xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)] object-contain"
         :class="showLabel ? 'w-[56%] h-[56%]' : 'w-[75%] h-[75%]'"
       />

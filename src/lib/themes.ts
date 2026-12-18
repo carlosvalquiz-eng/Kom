@@ -1,12 +1,11 @@
 import { ref } from 'vue';
 
-export type ThemeName = 'cyber' | 'midnight' | 'ember' | 'genshin-01';
+export type ThemeName = 'cyber' | 'midnight' | 'ember';
 
 export const THEMES: Record<ThemeName, { label: string; accentH: number; previewColor: string }> = {
   cyber: { label: 'Estudio Azul', accentH: 217, previewColor: '#3b82f6' },
   midnight: { label: 'Medianoche', accentH: 262, previewColor: '#8b5cf6' },
   ember: { label: 'Ámbar Cálido', accentH: 38, previewColor: '#f59e0b' },
-  'genshin-01': { label: 'Esmeralda', accentH: 158, previewColor: '#10b981' },
 };
 
 export function isValidTheme(name: string | null | undefined): name is ThemeName {
@@ -15,7 +14,12 @@ export function isValidTheme(name: string | null | undefined): name is ThemeName
 
 const _savedTheme = (() => {
   try {
-    return localStorage.getItem('theme');
+    const raw = localStorage.getItem('theme');
+    if (raw && !isValidTheme(raw)) {
+      localStorage.setItem('theme', 'cyber');
+      return 'cyber';
+    }
+    return raw;
   } catch (_) {
     return null;
   }

@@ -276,17 +276,12 @@ const showScanAgainCta = computed(() =>
 );
 
 const containerStyle = computed(() => {
-  const isGenshin = layoutStore.layout.theme === 'genshin-01';
   return {
     paddingTop: 'env(safe-area-inset-top)',
     paddingBottom: 'env(safe-area-inset-bottom)',
-    height: 'calc(var(--vh, 1vh) * 100)',
-    backgroundColor: isGenshin ? 'transparent' : 'var(--theme-bg)',
-    backgroundImage: isGenshin ? "url('/themes/genshin/bg-01.jpg')" : 'none',
-    backgroundSize: isGenshin ? 'cover' : 'auto',
-    backgroundPosition: isGenshin ? 'center' : 'unset',
-    backgroundRepeat: isGenshin ? 'no-repeat' : 'unset',
-    backgroundAttachment: isGenshin ? 'fixed' : 'unset',
+    height: '100dvh',
+    backgroundColor: '#09090B',
+    backgroundImage: 'none',
   };
 });
 
